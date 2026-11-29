@@ -1,0 +1,25 @@
+import type { MoveEvent, RunView } from './game';
+
+export type Trapper = { name: string; caught: number };
+
+export type DailyState = {
+  room: number;
+  loggedIn: boolean;
+  username: string | null;
+  run: RunView | null;
+  /** Who last fell on each trapped tile today. */
+  fallen: Record<number, string>;
+  /** Snoovatar URLs for names that appear on graves, plus the player. */
+  avatars: Record<string, string>;
+  stats: { players: number; escaped: number; died: number };
+  streak: number;
+  /** How many explorers the player's own traps have caught, all time. */
+  totalCaught: number;
+  trappers: Trapper[];
+  shared: boolean;
+  shareText: string | null;
+};
+
+export type MoveResponse = { event: MoveEvent; state: DailyState };
+
+export type ErrorResponse = { status: 'error'; message: string };

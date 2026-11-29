@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "preview",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["--import", "./tools/ts-resolve.mjs", "tools/preview-server.ts"],
+      "port": 5199
+    }
+  ]
+}

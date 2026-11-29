@@ -1,0 +1,62 @@
+# Reddit's Game of the Day: what matters (read live 2026-11-28)
+
+Rules: https://redditgameofday2026.devpost.com/rules
+
+**Deadline:** Tue Dec 8, 2026 6:00 pm PST = Wed Dec 9, 03:00 Algiers. Our target: Dec 7.
+**Judging:** Dec 9–16. The demo post must keep working, with fresh daily content, through that week.
+
+## Required
+- App built on Devvit Web, using Interactive Posts
+- Text description
+- App link: developers.reddit.com/apps/{app-name}
+- Detailed README.md at the app root (what it is, how to play)
+- Test subreddit link + a post running the game. Public subreddit, under 200 members
+  (or install the devvit-dev-bot app so admins can join)
+
+## Optional
+- Video, under 1 minute, public on YouTube/Vimeo, showing it running
+- Public repo
+- Developer feedback survey (separate $200 prize pool)
+
+## Do NOT publish the app
+Upload and playtest only. Organisers ask entrants not to submit for App Review.
+Consequence: `runAs: 'USER'` (posting a comment as the player) only acts as the player
+for the app owner until approval. For everyone else it posts from the app account.
+
+## Judging (equal weights)
+1. Delightful UX
+2. Polish (close to publishable, follows Devvit Rules, self-explanatory from the demo post)
+3. Reddit-y (community, comments, flair; not "a game about Reddit")
+4. Daily content
+
+Organisers say they see too much of: space shooters, clones, simple platformers,
+collaborative storytelling, **trivia**. Also: "no AI slop" look, fit the viewport,
+minimal onboarding, one clear result card.
+
+## Eligibility
+Algeria not excluded. Entrant must be of the **age of majority where they live**
+(19 in Algeria). Confirmed 19+ (relayed from the RampUp session, 2026-11-28).
+
+## Chosen concept (2026-11-28): Leave a Trap
+One shared room per UTC day. Hidden traps; an orange glow means one is adjacent; three lives.
+Escape, then hide your own trap for later players. Room = 5 house traps + up to 4 player traps.
+Streak + catches shown as user flair; optional result comment; practice room.
+Rough look-and-feel test: `prototypes/trap-run.html`.
+
+**Code status:** `src/` and `devvit.overlay.json` are written to drop into the official React
+template. Rules tested: `node --import ./tools/ts-resolve.mjs --test "src/**/*.test.ts"`.
+Client and Devvit routes are not yet type-checked or run.
+**Merge after Nour creates `leave-a-trap/`:** replace its `src/` (keep the template's html
+files, `global.ts`, `module.d.ts`), merge the overlay into its `devvit.json`, drop the example
+counter/form code, add `tools/ts-resolve.mjs` to `test:unit`, then type-check, lint, playtest.
+
+## Design constraint that follows
+Judges will probably open the post when almost nobody else has played, so the game
+must be satisfying solo and get better with a crowd. No fake players.
+
+## Platform notes (github.com/reddit/devvit-docs)
+- Node 24.18+ (this PC: 26.13.1)
+- Create: https://developers.reddit.com/new → React template → follow terminal steps
+- `npm run dev` playtests on an auto-created private subreddit
+- Redis per installation (100 MB while unpublished); Scheduler with cron in devvit.json
+- developers.reddit.com is blocked in Claude's browser pane: Nour does the steps there
