@@ -43,12 +43,12 @@ Escape, then hide your own trap for later players. Room = 5 house traps + up to 
 Streak + catches shown as user flair; optional result comment; practice room.
 Rough look-and-feel test: `prototypes/trap-run.html`.
 
-**Code status:** `src/` and `devvit.overlay.json` are written to drop into the official React
-template. Rules tested: `node --import ./tools/ts-resolve.mjs --test "src/**/*.test.ts"`.
-Client and Devvit routes are not yet type-checked or run.
-**Merge after Nour creates `leave-a-trap/`:** replace its `src/` (keep the template's html
-files, `global.ts`, `module.d.ts`), merge the overlay into its `devvit.json`, drop the example
-counter/form code, add `tools/ts-resolve.mjs` to `test:unit`, then type-check, lint, playtest.
+**Code status (2026-11-29):** the project folder is the app, built from the official React
+template (the web wizard failed, so the project was set up by hand). Type-check, lint (0 errors),
+8 rule tests and build pass. Full loop checked in a local preview (`preview` in
+`.claude/launch.json`, uses made-up local players). Not yet run on Reddit.
+**Next:** Nour runs `npm run login`, then `npm run dev` (uploads the app and opens a playtest).
+README.md is still the template's: rewrite before submitting.
 
 ## Design constraint that follows
 Judges will probably open the post when almost nobody else has played, so the game
