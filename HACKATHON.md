@@ -47,7 +47,8 @@ Rough look-and-feel test: `prototypes/trap-run.html`.
 template (the web wizard failed, so the project was set up by hand). Type-check, lint (0 errors),
 8 rule tests and build pass. Full loop checked in a local preview (`preview` in
 `.claude/launch.json`, uses made-up local players). Not yet run on Reddit.
-**Next:** Nour runs `npm run login`, then `npm run dev` (uploads the app and opens a playtest).
+**2026-11-30:** uploaded and registered as **traps-escaper** (developers.reddit.com/apps/traps-escaper),
+owner u/Formal-Host2201. In-game title stays "Leave a Trap". Next: `npm run dev` playtest on Reddit.
 README.md is still the template's: rewrite before submitting.
 
 ## Design constraint that follows
