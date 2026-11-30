@@ -1,27 +1,80 @@
-## Devvit React Starter
+# Leave a Trap
 
-A starter to build web applications on Reddit's developer platform
+A daily dungeon room on Reddit. Get through it alive, then hide a trap for the next person.
 
-- [Devvit](https://developers.reddit.com/): A way to build and deploy immersive games on Reddit
-- [Vite](https://vite.dev/): For compiling the webView
-- [React](https://react.dev/): For UI
-- [Hono](https://hono.dev/): For backend logic
-- [Tailwind](https://tailwindcss.com/): For styles
-- [TypeScript](https://www.typescriptlang.org/): For type safety
+Every day at 00:00 UTC a new room opens: a 5 × 7 grid with you at the bottom and the door at the top.
+Some tiles hide traps. A few were set by the house; the rest were set by **other redditors who
+escaped before you**. Get out alive, and you hide your own trap for everyone who comes after.
 
-## Getting Started
+## How to play
 
-> Make sure you have Node 22 downloaded on your machine before running!
+1. Tap **Enter the room** on the post.
+2. Tap a tile next to you to step onto it.
+3. An **orange glow** on a tile you've stepped on means a trap sits right beside it. No glow
+   means every tile next to it is safe.
+4. Step on a trap and it snaps: you lose a heart and go back to the start. The trap stays
+   marked. You have **three hearts**.
+5. Reach the door to escape. Then **tap any dashed tile to hide your trap**. It goes into
+   the room for players who come after you, with your name on it.
+6. The results card shows how many escaped and died today, your streak, how many people your traps
+   have caught, and the deadliest trappers of the day.
 
-1. Run `npm create devvit@latest --template=react`
-2. Go through the installation wizard. You will need to create a Reddit account and connect it to Reddit developers
-3. Copy the command on the success page into your terminal
+No account needed to try it: **Practice room** gives you a random room anytime, and it isn't scored.
 
-## Commands
+## Why it's a Reddit game
 
-- `npm run dev`: Starts a development server where you can develop your application live on Reddit.
-- `npm run build`: Builds your client and server projects
-- `npm run deploy`: Uploads a new version of your app
-- `npm run launch`: Publishes your app for review
-- `npm run login`: Logs your CLI into Reddit
-- `npm run type-check`: Type checks, lints, and prettifies your app
+- **Players are the level designers.** Each room is 5 house traps plus up to 4 traps from real
+  players: today's, topped up with yesterday's. The least-used traps are dealt first, so every
+  trap gets its turn.
+- **Graves.** Where others died, a grave with their snoovatar marks the spot, so you learn from
+  the people before you.
+- **Credit for catches.** When you die on a player's trap, the game names them ("SNAP! u/name's
+  trap"). Their catch count goes up, and the deadliest trappers are listed each day.
+- **Flair.** Your user flair shows your streak and catches, e.g. `🔥 3 day streak · 🪤 7 caught`.
+- **Comments.** After your run you can post your result as a comment. The game shows you the exact
+  text first, and it's once per room.
+- **Daily.** One shared room per day, same house traps for everyone, a streak for coming back.
+
+## Fairness rules
+
+- A trap can never go on the entrance, the tile beside it, the door, or a tile that already has a trap.
+- A player trap that would block every path to the door is skipped, so every room can be
+  solved.
+- You never meet your own trap.
+- The server keeps trap positions hidden until your run is over. The client only learns whether a tile it
+  has stepped on has a trap beside it.
+
+## Tech
+
+Built on [Devvit Web](https://developers.reddit.com/) with React 19, Tailwind 4, Vite and a
+Hono server.
+
+| Path | What's there |
+| --- | --- |
+| `src/shared/game.ts` | Pure rules: room generation, moves, glow, placing traps |
+| `src/server/core/daily.ts` | The daily room: dealing traps, graves, stats, streaks, catches |
+| `src/server/routes/api.ts` | `/api/state`, `/api/move`, `/api/place`, `/api/share`; flair and comments |
+| `src/server/routes/scheduler.ts` | Daily job that posts the new room |
+| `src/client/` | Feed card (`splash.tsx`) and game (`game.tsx`, `Board.tsx`) |
+
+Data lives in Redis per installation: runs, traps, graves (sorted sets) and stats (hashes).
+Each day's data is kept for 14 days.
+
+## Develop
+
+```sh
+npm install
+npm run login        # once
+npm run dev          # playtest on your test subreddit
+npm run test:unit    # rule tests
+npm run test:types   # type-check
+npm run lint
+```
+
+A local preview with made-up players, no Reddit needed: `npm run build`, then
+`node --import ./tools/ts-resolve.mjs tools/preview-server.ts` and open
+http://localhost:5199/game.html.
+
+## License
+
+BSD-3-Clause
