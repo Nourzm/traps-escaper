@@ -18,6 +18,8 @@ SIZES = {
     "hero-": (320, 320, True),
     "pool-": (192, 192, True),
     "logo": (900, 300, True),
+    "button": (720, 250, True),
+    "tablet": (720, 360, True),
 }
 
 
@@ -33,6 +35,7 @@ SHEETS = {
     "sheet-heroes": [["hero-pyra", "hero-pyros", "hero-hydora", "hero-hydoros"]],
     "sheet-pools": [["pool-poison", "pool-tar", "pool-lava", "pool-water"]],
     "sheet-pieces": [["door", "coin", "grave", "heart"], ["skull", "wall", "crack", "torch"]],
+    "sheet-frames": [["button-blank"], ["tablet"]],
 }
 
 STEP = 4  # work on a quarter-size mask; plenty to find whole items
@@ -113,11 +116,16 @@ def main():
     cut_sheets()
     made = []
     for path in sorted(SRC.glob("*.png")):
-        if not (path.stem.startswith(("bg-", "hero-", "pool-", "logo", "tile-", "wall", "door", "coin", "grave", "crack", "heart", "skull", "torch"))):
+        if not (path.stem.startswith(("bg-", "hero-", "pool-", "logo", "tile-", "wall", "door", "coin", "grave", "crack", "heart", "skull", "torch", "button", "tablet"))):
             continue
         w, h, alpha = size_for(path.stem)
         img = Image.open(path)
         img = img.convert("RGBA" if alpha else "RGB")
+        if alpha:
+            # Drop empty transparent margins, so sizes in CSS match what you see.
+            box = img.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox()
+            if box:
+                img = img.crop(box)
         img.thumbnail((w, h), Image.LANCZOS)
         target = OUT / f"{path.stem}.webp"
         img.save(target, "WEBP", quality=80 if not alpha else 88, method=6)
