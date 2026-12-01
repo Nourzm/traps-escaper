@@ -40,7 +40,65 @@ header {
 
 :root {
   /* The board fits both the width and the height of the frame. */
-  --board: min(calc(100vw - 32px), calc((100dvh - 190px) * 5 / 7), 360px);
+  --board: min(calc(100vw - 32px), calc((100dvh - 215px) * 5 / 7), 360px);
+}
+
+main.wide {
+  --board: min(calc(100vw - 32px), calc((100dvh - 215px) * 7 / 9), 400px);
+}
+
+.title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.title {
+  min-width: 0;
+}
+
+main.wide .heart {
+  width: 18px;
+  height: 18px;
+}
+
+main.wide .hearts {
+  gap: 1px;
+}
+
+.twist {
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--torch);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.carried {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 700;
+  color: #ffd166;
+}
+
+.carried svg {
+  width: 20px;
+  height: 20px;
+}
+
+.rule {
+  width: var(--board);
+  margin: 0;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--stone-400);
 }
 
 h1 {
@@ -133,6 +191,65 @@ h1 {
 
 .tile.yours {
   background: #48325f;
+}
+
+.board.cols-7 {
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.tile.wall {
+  padding: 0;
+  background: #1f1a16;
+  box-shadow: none;
+}
+
+.tile.broken {
+  background: #120e0b;
+  box-shadow: inset 0 0 10px #000;
+}
+
+.tile .snare {
+  position: absolute;
+  inset: 30% 10% 0;
+}
+
+.board.dark .tile {
+  transition: filter 0.25s, opacity 0.25s;
+}
+
+.board.dark .tile.unlit {
+  filter: brightness(0.25);
+}
+
+.board.dark .tile.seen.unlit {
+  filter: brightness(0.4);
+}
+
+.picker {
+  width: var(--board);
+}
+
+.picker div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.picker button {
+  font-size: 12px;
+  padding: 5px 10px;
+}
+
+.today {
+  margin: 0;
+  max-width: 300px;
+  font-size: 14px;
+}
+
+.today b {
+  color: var(--torch);
 }
 
 .tile:focus-visible,
@@ -251,5 +368,9 @@ blockquote {
 @media (prefers-reduced-motion: reduce) {
   .message.ouch {
     animation: none;
+  }
+
+  .board.dark .tile {
+    transition: none;
   }
 }

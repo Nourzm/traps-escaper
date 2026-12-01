@@ -3,76 +3,124 @@ import assert from 'node:assert/strict';
 import {
   applyMove,
   buildRoom,
-  houseTraps,
+  gold,
   isProtected,
+  makeRoom,
+  moveTile,
   neighbors,
   newRun,
   pathExists,
-  DOOR,
-  START,
-  HOUSE_TRAPS,
+  tileCount,
+  toView,
+  WEEK,
+  type Layout,
   type Run,
   type RunView,
+  type Trap,
 } from '../../shared/game';
-import { claimShare, getState, move, place, roomNumber } from './daily';
+import {
+  claimShare,
+  getState,
+  move,
+  place,
+  roomNumber,
+  roomOf,
+  twistFor,
+} from './daily';
 import { memoryStore } from './memory-store';
 import type { Store } from './store';
 
-const NOW = Date.UTC(2026, 11, 1, 12);
 const DAY = 86_400_000;
+// Tue 1 Dec 2026, a Gold rush day.
+const NOW = Date.UTC(2026, 11, 1, 12);
 const ada = { id: 't2_ada', name: 'ada' };
 const bob = { id: 't2_bob', name: 'bob' };
 
-/** Shortest route from the entrance to the door that avoids the given tiles. */
-function route(blocked: number[]): number[] {
-  const prev = new Map<number, number>([[START, START]]);
-  const queue = [START];
-  for (let i = 0; i < queue.length; i++) {
-    for (const n of neighbors(queue[i]!)) {
-      if (!prev.has(n) && !blocked.includes(n)) {
+/** Shortest route from the entrance to a real door, or to `goal`. */
+function route(layout: Layout, blocked: number[], goal?: number): number[] {
+  const prev = new Map<number, number>([[layout.start, layout.start]]);
+  const queue = [layout.start];
+  const isGoal = (t: number) =>
+    goal === undefined ? layout.doors.includes(t) && !blocked.includes(t) : t === goal;
+  let end: number | undefined;
+  for (let i = 0; i < queue.length && end === undefined; i++) {
+    for (const n of neighbors(layout, queue[i]!)) {
+      if (prev.has(n) || layout.walls.includes(n)) continue;
+      if (isGoal(n)) {
         prev.set(n, queue[i]!);
-        queue.push(n);
+        end = n;
+        break;
       }
+      if (blocked.includes(n) || layout.doors.includes(n)) continue;
+      prev.set(n, queue[i]!);
+      queue.push(n);
     }
   }
+  assert.ok(end !== undefined, 'route exists');
   const path: number[] = [];
-  for (let t = DOOR; t !== START; t = prev.get(t)!) path.unshift(t);
+  for (let t = end; t !== layout.start; t = prev.get(t)!) path.unshift(t);
   return path;
 }
 
-async function trapsOf(store: Store, id: string, now = NOW) {
+async function runOf(store: Store, id: string, now = NOW) {
   const raw = await store.get(`room:${roomNumber(now)}:run:${id}`);
-  return (JSON.parse(raw!) as Run).traps;
+  return JSON.parse(raw!) as Run;
 }
 
 async function escape(store: Store, player: typeof ada, now = NOW) {
   await getState(store, now, player);
-  const traps = await trapsOf(store, player.id, now);
-  for (const tile of route(traps.map((t) => t.tile))) {
+  const run = await runOf(store, player.id, now);
+  for (const tile of route(run.layout, run.traps.map((t) => t.tile))) {
     await move(store, now, player, tile);
   }
 }
 
+const plain = (): Layout => ({ ...makeRoom(1, 'gold').layout, coins: [] });
+const traps = (...tiles: number[]): Trap[] =>
+  tiles.map((tile) => ({ tile, owner: null }));
+
+void test('weekdays map to twists, Monday is dark', () => {
+  const monday = roomNumber(Date.UTC(2026, 10, 30, 9));
+  assert.equal(twistFor(monday), 'dark');
+  assert.equal(twistFor(roomNumber(NOW)), 'gold');
+  assert.deepEqual(
+    new Set([...Array(7).keys()].map((i) => twistFor(monday + i))),
+    new Set(WEEK)
+  );
+});
+
 void test('every room for a year is fair and solvable', () => {
   for (let room = 1; room <= 365; room++) {
-    const tiles = houseTraps(room);
-    assert.equal(tiles.length, HOUSE_TRAPS);
-    assert.ok(tiles.every((t) => !isProtected(t)));
-    assert.ok(pathExists(new Set(tiles)));
+    const { layout, house } = roomOf(room);
+    const tiles = house.map((t) => t.tile);
+    const fake = layout.twist === 'doors' ? 1 : 0;
+    assert.equal(tiles.length, layout.house + fake);
+    for (const t of tiles) {
+      assert.ok(!layout.walls.includes(t));
+      if (!layout.doors.includes(t)) assert.ok(!isProtected(layout, t));
+    }
+    assert.ok(pathExists(layout, new Set(tiles)), `room ${room} solvable`);
+    assert.ok(layout.coins.every((c) => !tiles.includes(c) && !isProtected(layout, c)));
+    assert.ok(layout.coins.length > 0);
   }
 });
 
-void test('community traps never seal the room', () => {
+void test('community traps never seal the room or land on walls', () => {
+  const layout = plain();
   const wall = [10, 11, 12, 13, 14].map((tile) => ({ tile, owner: 'x' }));
-  const room = buildRoom([], wall);
-  assert.ok(pathExists(new Set(room.map((t) => t.tile))));
+  const room = buildRoom(layout, [], wall);
+  assert.ok(pathExists(layout, new Set(room.map((t) => t.tile))));
+
+  const maze = roomOf(roomNumber(Date.UTC(2026, 11, 2))).layout;
+  assert.equal(maze.twist, 'walls');
+  assert.ok(maze.walls.length > 0);
+  const onWall = buildRoom(maze, [], [{ tile: maze.walls[0]!, owner: 'x' }]);
+  assert.equal(onWall.length, 0);
 });
 
 void test('three hits end the run and illegal moves change nothing', () => {
-  const traps = [26, 28, 22].map((tile) => ({ tile, owner: null }));
-  let run = newRun(traps);
+  let run = newRun(plain(), traps(26, 28, 22));
   assert.equal(applyMove(run, 0).event.kind, 'illegal');
-  // Walk up to the row beside each trap and step in.
   for (const steps of [[27, 26], [27, 28], [27, 22]]) {
     for (const tile of steps) run = applyMove(run, tile).run;
   }
@@ -81,12 +129,84 @@ void test('three hits end the run and illegal moves change nothing', () => {
   assert.equal(run.escaped, false);
 });
 
+void test('gold counts only when you get out', () => {
+  const layout = { ...plain(), coins: [27] };
+  let run = newRun(layout, traps(26, 28));
+  const step = applyMove(run, 27);
+  assert.deepEqual(step.event, { kind: 'step', draft: true, coin: true });
+  run = step.run;
+  assert.equal(toView(run).carried, 1);
+  assert.equal(gold(run), 0, 'not out yet');
+  for (const tile of [22, 17, 12, 7, 2]) run = applyMove(run, tile).run;
+  assert.equal(run.escaped, true);
+  assert.equal(gold(run), 1);
+});
+
+void test('the dark room only tells you about the tile you stand on', () => {
+  const layout = { ...plain(), twist: 'dark' as const };
+  let run = newRun(layout, traps(26));
+  run = applyMove(run, 27).run;
+  run = applyMove(run, 22).run;
+  const view = toView(run);
+  assert.equal(view.seen.find((s) => s.tile === 27)?.draft, null);
+  assert.equal(view.seen.find((s) => s.tile === 22)?.draft, false);
+});
+
+void test('two doors: the fake one is a trap and the real one lets you out', () => {
+  const room = roomOf(roomNumber(Date.UTC(2026, 11, 3)));
+  assert.equal(room.layout.twist, 'doors');
+  const fake = room.house.find((t) => room.layout.doors.includes(t.tile));
+  assert.ok(fake, 'one door is trapped');
+  const run = newRun(room.layout, room.house);
+  const toFake = route(room.layout, [], fake.tile);
+  let r = run;
+  let last = null;
+  for (const tile of toFake) {
+    const res = applyMove(r, tile);
+    r = res.run;
+    last = res.event;
+    if (res.event.kind === 'hit') break;
+  }
+  assert.equal(last?.kind, 'hit');
+});
+
+void test('crumbling floor breaks behind you and a dead end drops you', () => {
+  const layout = { ...plain(), twist: 'collapse' as const };
+  let run = newRun(layout, traps(26, 28, 21, 23));
+  run = applyMove(run, 27).run;
+  run = applyMove(run, 22).run;
+  assert.deepEqual(run.collapsed, [27]);
+  assert.equal(applyMove(run, 27).event.kind, 'illegal', 'no going back');
+  // A dead end in the top-right corner: broken floor and a known trap.
+  const pocket: Run = {
+    ...newRun(layout, traps(3), [3]),
+    pos: 9,
+    collapsed: [14, 8],
+  };
+  const fall = applyMove(pocket, 4);
+  assert.equal(fall.event.kind, 'fall');
+  assert.equal(fall.run.pos, layout.start);
+  assert.deepEqual(fall.run.collapsed, [], 'the floor rebuilds');
+  assert.equal(fall.run.lives, layout.lives - 1);
+});
+
+void test('the great hall is bigger with five hearts', () => {
+  const room = roomOf(roomNumber(Date.UTC(2026, 11, 5)));
+  assert.equal(room.layout.twist, 'big');
+  assert.equal(tileCount(room.layout), 63);
+  assert.equal(room.layout.lives, 5);
+  // A trap from a 5 x 7 room keeps its place relative to the entrance.
+  assert.equal(moveTile(32, { width: 5, height: 7 }, room.layout), room.layout.start);
+  assert.equal(moveTile(0, room.layout, { width: 5, height: 7 }), null);
+});
+
 void test('hidden traps are not sent to the player while walking', async () => {
   const store = memoryStore();
   const state = await getState(store, NOW, ada);
   const view = state.run as RunView;
   assert.equal(view.traps, null);
   assert.equal(view.graves.length, 0);
+  assert.equal(state.twist, 'gold');
   assert.equal(state.stats.players, 0, 'looking is not playing');
 });
 
@@ -97,43 +217,54 @@ void test('escape, set a trap, catch the next player and share once', async () =
   assert.equal(state.run?.phase, 'place');
   assert.equal(state.streak, 1);
 
-  const house = houseTraps(roomNumber(NOW));
-  const spot = [...Array(35).keys()].find(
-    (t) => !isProtected(t) && !house.includes(t)
+  const { layout, house } = roomOf(roomNumber(NOW));
+  const spot = [...Array(tileCount(layout)).keys()].find(
+    (t) => !isProtected(layout, t) && !house.some((h) => h.tile === t)
   )!;
-  assert.equal(await place(store, NOW, ada, START), false);
+  assert.equal(await place(store, NOW, ada, layout.start), false);
   assert.equal(await place(store, NOW, ada, spot), true);
   assert.equal(await place(store, NOW, ada, spot), false, 'one trap a day');
 
   await getState(store, NOW, bob);
-  const traps = await trapsOf(store, bob.id);
-  assert.ok(traps.some((t) => t.owner === 'ada' && t.tile === spot));
+  const bobRun = await runOf(store, bob.id);
+  assert.ok(bobRun.traps.some((t) => t.owner === 'ada' && t.tile === spot));
 
-  // Walk bob straight onto ada's trap along a route clear of other traps.
-  const others = traps.map((t) => t.tile).filter((t) => t !== spot);
-  const queue: number[][] = [[START]];
-  const visited = new Set([START]);
-  let path: number[] | undefined;
-  while (queue.length && !path) {
-    const current = queue.shift()!;
-    for (const n of neighbors(current.at(-1)!)) {
-      if (n === spot) path = [...current.slice(1), n];
-      else if (!visited.has(n) && !others.includes(n) && n !== DOOR) {
-        visited.add(n);
-        queue.push([...current, n]);
-      }
-    }
-  }
-  assert.ok(path, 'trap is reachable');
-  for (const tile of path) await move(store, NOW, bob, tile);
+  const others = bobRun.traps.map((t) => t.tile).filter((t) => t !== spot);
+  for (const tile of route(layout, others, spot)) await move(store, NOW, bob, tile);
 
   state = await getState(store, NOW, ada);
   assert.equal(state.fallen[spot], 'bob');
   assert.equal(state.totalCaught, 1);
   assert.deepEqual(state.trappers, [{ name: 'ada', caught: 1 }]);
 
-  assert.match((await claimShare(store, NOW, ada))!, /escaped/);
+  assert.match((await claimShare(store, NOW, ada))!, /Gold rush.*escaped/);
   assert.equal(await claimShare(store, NOW, ada), null);
+});
+
+void test("Sunday's room is built from the week's deadliest traps", async () => {
+  const store = memoryStore();
+  const sunday = Date.UTC(2026, 11, 6, 12);
+  assert.equal(twistFor(roomNumber(sunday)), 'boss');
+  // ada sets a trap on Tuesday, and it catches someone.
+  await escape(store, ada);
+  const { layout, house } = roomOf(roomNumber(NOW));
+  const sundayHouse = roomOf(roomNumber(sunday)).house;
+  const spot = [...Array(tileCount(layout)).keys()].find(
+    (t) =>
+      !isProtected(layout, t) &&
+      ![...house, ...sundayHouse].some((h) => h.tile === t)
+  )!;
+  assert.equal(await place(store, NOW, ada, spot), true);
+  await store.zIncrBy(`room:${roomNumber(NOW)}:kills`, 'ada', 3);
+
+  await getState(store, sunday, bob);
+  const run = await runOf(store, bob.id, sunday);
+  assert.ok(run.traps.some((t) => t.owner === 'ada'), "ada's trap made the cut");
+  assert.equal(
+    run.traps.length,
+    run.layout.house + run.layout.community,
+    'the house fills a quiet week'
+  );
 });
 
 void test('streak grows on consecutive days and resets after a gap', async () => {

@@ -34,7 +34,15 @@ Every day at 00:00 UTC a new room is posted: a 5 × 7 grid with the entrance at 
 - Reach the door to escape, then **hide your own trap** in the room. It goes into the rooms of
   people who play after you, with your name on it.
 
-Each room is 5 house traps plus up to 4 traps from real players. The least-used traps are dealt first,
+Gold coins lie beside the traps and only count if you get out, so every run asks how greedy
+you dare to be.
+
+**Every weekday has its own room:** Monday is pitch dark, Tuesday is a gold rush, Wednesday a maze,
+Thursday has two doors (one is a trap), Friday's floor crumbles behind you, Saturday is a bigger
+hall, and Sunday's room is built from the week's deadliest player traps. The feed post announces
+the day's twist, so there's a new reason to open it every day.
+
+Each room is a few house traps plus traps from real players. The least-used traps are dealt first,
 and the game never seals the path or gives you your own trap. So the room really is built
 by the community, and it's always solvable.
 

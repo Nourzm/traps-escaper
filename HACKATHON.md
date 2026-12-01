@@ -51,6 +51,10 @@ template (the web wizard failed, so the project was set up by hand). Type-check,
 owner u/Formal-Host2201. In-game title stays "Leave a Trap". Next: `npm run dev` playtest on Reddit.
 README.md is still the template's: rewrite before submitting.
 
+**2026-12-01:** Nour asked for all 7 weekday twists + gold (risk/reward), built and
+checked in the local preview (`?day=N` plays the room N days ahead). Not yet uploaded
+to Reddit again. Ideas set aside for now: waves, bluff traps, "your trap caught N" welcome, visual polish.
+
 ## Design constraint that follows
 Judges will probably open the post when almost nobody else has played, so the game
 must be satisfying solo and get better with a crowd. No fake players.

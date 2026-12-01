@@ -1,14 +1,19 @@
 import {
   applyMove,
   buildRoom,
-  houseTraps,
+  gold,
+  makeRoom,
+  moveTile,
   newRun,
   placeTrap,
   toView,
+  TWISTS,
+  WEEK,
+  type Layout,
   type MoveEvent,
   type Run,
   type Trap,
-  LIVES,
+  type Twist,
 } from '../../shared/game';
 import type { DailyState } from '../../shared/api';
 import type { Store } from './store';
@@ -25,6 +30,13 @@ export function roomNumber(now: number): number {
   return Math.floor(now / DAY_MS) - FIRST_DAY + 1;
 }
 
+/** Each room's twist follows the weekday it opens on (UTC). */
+export function twistFor(room: number): Twist {
+  return WEEK[new Date((FIRST_DAY + room - 1) * DAY_MS).getUTCDay()]!;
+}
+
+export const roomOf = (room: number) => makeRoom(room, twistFor(room));
+
 const keys = {
   run: (room: number, id: string) => `room:${room}:run:${id}`,
   traps: (room: number) => `room:${room}:traps`, // userId -> {tile, owner}
@@ -32,6 +44,7 @@ const keys = {
   graves: (room: number) => `room:${room}:graves`, // zset of "tile|name"
   stats: (room: number) => `room:${room}:stats`,
   kills: (room: number) => `room:${room}:kills`, // zset name -> caught
+  gold: (room: number) => `room:${room}:gold`, // zset name -> coins carried out
   shared: (room: number) => `room:${room}:shared`,
   user: (id: string) => `user:${id}`, // streak, lastRoom
   caught: 'caught:all', // hash name -> lifetime catches
@@ -43,7 +56,10 @@ async function loadRun(
   id: string
 ): Promise<Run | null> {
   const raw = await store.get(keys.run(room, id));
-  return raw ? (JSON.parse(raw) as Run) : null;
+  if (!raw) return null;
+  const run = JSON.parse(raw) as Partial<Run>;
+  // Runs saved before rooms had layouts are dropped and dealt again.
+  return run.layout ? (run as Run) : null;
 }
 
 async function saveRun(store: Store, room: number, id: string, run: Run) {
@@ -51,28 +67,62 @@ async function saveRun(store: Store, room: number, id: string, run: Run) {
   await store.expire(keys.run(room, id), KEEP_SECONDS);
 }
 
-/** Player traps to deal from: today's, topped up with yesterday's early on. */
+type Candidate = { id: string; trap: Trap; room: number };
+
+/** All player traps set in a room, moved onto today's floor plan. */
+async function trapsFrom(
+  store: Store,
+  day: number,
+  layout: Layout,
+  player: Player
+): Promise<(Candidate & { served: number })[]> {
+  const [traps, served] = await Promise.all([
+    store.hGetAll(keys.traps(day)),
+    store.hGetAll(keys.served(day)),
+  ]);
+  const from = roomOf(day).layout;
+  return Object.entries(traps).flatMap(([id, raw]) => {
+    if (id === player.id) return [];
+    const trap = JSON.parse(raw) as Trap;
+    const tile = moveTile(trap.tile, from, layout);
+    if (tile === null) return [];
+    return [{ id, trap: { ...trap, tile }, room: day, served: Number(served[id] ?? 0) }];
+  });
+}
+
+/** Player traps to deal from, best first. */
 async function communityTraps(
   store: Store,
   room: number,
+  layout: Layout,
   player: Player
-): Promise<{ id: string; trap: Trap; room: number }[]> {
-  const out: { id: string; trap: Trap; room: number }[] = [];
-  for (const day of [room, room - 1]) {
-    const [traps, served] = await Promise.all([
-      store.hGetAll(keys.traps(day)),
-      store.hGetAll(keys.served(day)),
-    ]);
-    const entries = Object.entries(traps)
-      .filter(([id]) => id !== player.id)
-      // Least-dealt first so every trapper gets victims.
-      .sort(
-        ([a], [b]) =>
-          Number(served[a] ?? 0) - Number(served[b] ?? 0) || a.localeCompare(b)
-      );
-    for (const [id, raw] of entries) {
-      out.push({ id, trap: JSON.parse(raw) as Trap, room: day });
+): Promise<Candidate[]> {
+  if (layout.twist === 'boss') {
+    // Sunday: the traps of the week's deadliest trappers, deadliest first.
+    const week = [...Array(7).keys()].map((i) => room - i);
+    const caught = new Map<string, number>();
+    for (const day of week) {
+      for (const { member, score } of await store.zTop(keys.kills(day), 50)) {
+        caught.set(member, (caught.get(member) ?? 0) + score);
+      }
     }
+    const all = (
+      await Promise.all(week.map((day) => trapsFrom(store, day, layout, player)))
+    ).flat();
+    return all.sort(
+      (a, b) =>
+        (caught.get(b.trap.owner ?? '') ?? 0) - (caught.get(a.trap.owner ?? '') ?? 0) ||
+        b.room - a.room ||
+        a.served - b.served
+    );
+  }
+  // Other days: today's traps, topped up with yesterday's early on.
+  // Least-dealt first so every trapper gets victims.
+  const out: Candidate[] = [];
+  for (const day of [room, room - 1]) {
+    const traps = await trapsFrom(store, day, layout, player);
+    traps.sort((a, b) => a.served - b.served || a.id.localeCompare(b.id));
+    out.push(...traps);
   }
   return out;
 }
@@ -85,11 +135,23 @@ async function openRun(
   const existing = await loadRun(store, room, player.id);
   if (existing) return existing;
 
-  const candidates = await communityTraps(store, room, player);
-  const traps = buildRoom(
-    houseTraps(room),
+  const twist = twistFor(room);
+  const { layout, house } = roomOf(room);
+  const candidates = await communityTraps(store, room, layout, player);
+  let traps = buildRoom(
+    layout,
+    house,
     candidates.map((c) => c.trap)
   );
+  const short = layout.house + layout.community - traps.length;
+  if (twist === 'boss' && short > 0) {
+    // A quiet week: the house fills the empty spots so Sunday stays hard.
+    const taken = new Set(traps.map((t) => t.tile));
+    const extra = makeRoom(room, twist, short + 4).house.filter(
+      (t) => !taken.has(t.tile) && !layout.coins.includes(t.tile)
+    );
+    traps = buildRoom({ ...layout, community: short }, traps, extra);
+  }
   for (const c of candidates) {
     if (traps.includes(c.trap)) {
       await store.hIncrBy(keys.served(c.room), c.id, 1);
@@ -102,7 +164,7 @@ async function openRun(
     .filter((tile) => traps.some((t) => t.tile === tile))
     .slice(0, GRAVES_SHOWN);
 
-  const run = newRun(traps, graves);
+  const run = newRun(layout, traps, graves);
   await saveRun(store, room, player.id, run);
   return run;
 }
@@ -125,10 +187,14 @@ async function recordFinish(store: Store, room: number, id: string) {
 
 export function shareText(room: number, run: Run): string | null {
   if (run.phase !== 'done') return null;
-  const hearts = '♥'.repeat(run.lives) + '♡'.repeat(LIVES - run.lives);
-  if (!run.escaped) return `Room #${room}: the room got me. ${hearts}`;
+  const max = run.layout.lives;
+  const hearts = '♥'.repeat(run.lives) + '♡'.repeat(max - run.lives);
+  const title = `Room #${room} (${TWISTS[run.layout.twist].name})`;
+  if (!run.escaped) return `${title}: the room got me. ${hearts}`;
+  const coins = gold(run);
+  const haul = coins ? ` with ${coins} gold` : '';
   const trap = run.placed === null ? '' : ' I left a trap behind. Watch your step.';
-  return `Room #${room}: escaped in ${run.moves} steps. ${hearts}${trap}`;
+  return `${title}: escaped in ${run.moves} steps${haul}. ${hearts}${trap}`;
 }
 
 export async function getState(
@@ -149,15 +215,17 @@ export async function getState(
     const [tile, name] = member.split('|');
     fallen[Number(tile)] ??= name!;
   }
-  const [stats, kills, totalCaught, streak, shared] = await Promise.all([
+  const [stats, kills, richest, totalCaught, streak, shared] = await Promise.all([
     store.hGetAll(keys.stats(room)),
     store.zTop(keys.kills(room), 5),
+    store.zTop(keys.gold(room), 3),
     player ? store.hGet(keys.caught, player.name) : undefined,
     player ? streakFor(store, room, player.id) : 0,
     player ? store.hGet(keys.shared(room), player.id) : undefined,
   ]);
   return {
     room,
+    twist: twistFor(room),
     loggedIn: player !== null,
     username: player?.name ?? null,
     run: run ? toView(run) : null,
@@ -171,6 +239,7 @@ export async function getState(
     streak,
     totalCaught: Number(totalCaught ?? 0),
     trappers: kills.map((k) => ({ name: k.member, caught: k.score })),
+    richest: richest.map((r) => ({ name: r.member, gold: r.score })),
     shared: shared !== undefined,
     shareText: run ? shareText(room, run) : null,
   };
@@ -197,14 +266,18 @@ export async function move(
       await store.zIncrBy(keys.kills(room), owner, 1);
       await store.hIncrBy(keys.caught, owner, 1);
     }
-    if (event.dead) await store.hIncrBy(keys.stats(room), 'died', 1);
+  }
+  if ((event.kind === 'hit' || event.kind === 'fall') && event.dead) {
+    await store.hIncrBy(keys.stats(room), 'died', 1);
   }
   if (event.kind === 'escape') {
     await store.hIncrBy(keys.stats(room), 'escaped', 1);
+    const coins = gold(run);
+    if (coins > 0) await store.zAdd(keys.gold(room), player.name, coins);
   }
   const finished = run.phase !== 'walk';
   if (finished) await recordFinish(store, room, player.id);
-  for (const key of [keys.graves, keys.stats, keys.kills]) {
+  for (const key of [keys.graves, keys.stats, keys.kills, keys.gold]) {
     await store.expire(key(room), KEEP_SECONDS);
   }
   return { event, finished };

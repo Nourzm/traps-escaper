@@ -1,9 +1,10 @@
-import type { MoveEvent, RunView } from './game';
+import type { MoveEvent, RunView, Twist } from './game';
 
 export type Trapper = { name: string; caught: number };
 
 export type DailyState = {
   room: number;
+  twist: Twist;
   loggedIn: boolean;
   username: string | null;
   run: RunView | null;
@@ -16,6 +17,8 @@ export type DailyState = {
   /** How many explorers the player's own traps have caught, all time. */
   totalCaught: number;
   trappers: Trapper[];
+  /** Most gold carried out today. */
+  richest: { name: string; gold: number }[];
   shared: boolean;
   shareText: string | null;
 };

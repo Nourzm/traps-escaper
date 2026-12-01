@@ -2,11 +2,11 @@ import './index.css';
 
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { MoveEvent, RunView } from '../shared/game';
-import { LIVES } from '../shared/game';
+import type { MoveEvent, RunView, Twist } from '../shared/game';
+import { TWISTS, WEEK } from '../shared/game';
 import type { DailyState } from '../shared/api';
 import { Board } from './Board';
-import { Heart } from './art';
+import { Coin, Heart } from './art';
 import { useRoom } from './useRoom';
 
 function message(run: RunView, event: MoveEvent | null): string {
@@ -14,7 +14,7 @@ function message(run: RunView, event: MoveEvent | null): string {
     return 'You made it out. Now hide your own trap: tap any dashed tile.';
   }
   if (run.phase === 'done') {
-    if (!run.escaped) return 'The room got you.';
+    if (!run.escaped) return 'The room got you. Your gold stays on the floor.';
     return run.placed === null
       ? 'You escaped.'
       : 'Your trap is set. Others will walk into this room now.';
@@ -24,10 +24,17 @@ function message(run: RunView, event: MoveEvent | null): string {
       ? `SNAP! u/${event.trap.owner}'s trap. Back to the start.`
       : 'SNAP! Back to the start.';
   }
+  if (event?.kind === 'fall') {
+    return 'The floor gives way under you! Back to the start.';
+  }
   if (event?.kind === 'step') {
-    return event.draft
-      ? 'You feel a draft. A trap is right beside you.'
-      : 'Solid ground. Nothing beside you.';
+    const coin = event.coin
+      ? `Gold! You carry ${run.carried}. It only counts if you get out. `
+      : '';
+    if (run.twist === 'dark') {
+      return `${coin}${event.draft ? 'You feel a draft right here.' : 'Still air. Nothing beside you.'}`;
+    }
+    return `${coin}${event.draft ? 'You feel a draft. A trap is right beside you.' : 'Solid ground. Nothing beside you.'}`;
   }
   return run.graves.length
     ? 'Graves mark where others fell. Reach the door.'
@@ -36,12 +43,13 @@ function message(run: RunView, event: MoveEvent | null): string {
 
 type ResultsProps = {
   daily: DailyState;
+  run: RunView;
   onShare: () => void;
 };
 
-const Results = ({ daily, onShare }: ResultsProps) => {
+const Results = ({ daily, run, onShare }: ResultsProps) => {
   const [confirming, setConfirming] = useState(false);
-  const { stats, trappers } = daily;
+  const { stats, trappers, richest } = daily;
   return (
     <div className="results">
       <div className="stats">
@@ -52,12 +60,13 @@ const Results = ({ daily, onShare }: ResultsProps) => {
           <b>{stats.died}</b> died
         </span>
         <span>
-          <b>{daily.streak}</b> day streak
+          <b>{run.escaped ? run.carried : 0}</b> your gold
         </span>
         <span>
-          <b>{daily.totalCaught}</b> you caught
+          <b>{daily.streak}</b> day streak
         </span>
       </div>
+      <p>Your traps have caught {daily.totalCaught} explorers so far.</p>
       {trappers.length > 0 && (
         <p className="trappers">
           Deadliest today:{' '}
@@ -65,6 +74,12 @@ const Results = ({ daily, onShare }: ResultsProps) => {
             .slice(0, 3)
             .map((t) => `u/${t.name} (${t.caught})`)
             .join(' · ')}
+        </p>
+      )}
+      {richest.length > 0 && (
+        <p className="trappers">
+          Richest today:{' '}
+          {richest.map((r) => `u/${r.name} (${r.gold})`).join(' · ')}
         </p>
       )}
       {daily.shareText &&
@@ -84,14 +99,31 @@ const Results = ({ daily, onShare }: ResultsProps) => {
           </button>
         ))}
       {daily.shared && <p>Posted. See you in the comments.</p>}
-      <p className="hint">A new room opens at 00:00 UTC.</p>
+      <p className="hint">
+        Tomorrow: {TWISTS[WEEK[(WEEK.indexOf(daily.twist) + 1) % 7]!].name}. A
+        new room opens at 00:00 UTC.
+      </p>
     </div>
   );
 };
 
+const Picker = ({ onPick }: { onPick: (twist: Twist) => void }) => (
+  <div className="picker">
+    <p className="hint">Practise any day's room:</p>
+    <div>
+      {[...WEEK.slice(1), WEEK[0]].map((twist) => (
+        <button key={twist} onClick={() => onPick(twist)}>
+          {TWISTS[twist].day.slice(0, 3)} · {TWISTS[twist].name}
+        </button>
+      ))}
+    </div>
+  </div>
+);
+
 const Game = () => {
   const room = useRoom();
   const { daily, run, event, error, isPractice } = room;
+  const [picking, setPicking] = useState(false);
 
   if (!daily) {
     return (
@@ -102,24 +134,43 @@ const Game = () => {
     );
   }
 
+  const twist = run?.twist ?? daily.twist;
+  const info = TWISTS[twist];
+  const pick = (t: Twist) => {
+    setPicking(false);
+    room.startPractice(t);
+  };
+
   return (
-    <main>
+    <main className={run && run.width > 5 ? 'wide' : ''}>
       <header>
-        <h1>{isPractice ? 'Practice room' : `Room #${daily.room}`}</h1>
+        <div className="title">
+          <h1>{isPractice ? 'Practice' : `Room #${daily.room}`}</h1>
+          <span className="twist">
+            {isPractice ? '' : `${info.day} · `}
+            {info.name}
+          </span>
+        </div>
         {run && (
-          <div className="hearts" aria-label={`${run.lives} lives left`}>
-            {[...Array(LIVES).keys()].map((i) => (
-              <Heart key={i} full={i < run.lives} />
-            ))}
+          <div className="status">
+            <span className="carried" aria-label={`${run.carried} gold carried`}>
+              <Coin /> {run.carried}
+            </span>
+            <span className="hearts" aria-label={`${run.lives} lives left`}>
+              {[...Array(run.maxLives).keys()].map((i) => (
+                <Heart key={i} full={i < run.lives} />
+              ))}
+            </span>
           </div>
         )}
       </header>
+      <p className="rule">{info.rule}</p>
 
       {run ? (
         <>
           <p
             key={`${run.moves}-${run.phase}`}
-            className={`message ${event?.kind === 'hit' ? 'ouch' : ''}`}
+            className={`message ${event?.kind === 'hit' || event?.kind === 'fall' ? 'ouch' : ''}`}
             role="status"
           >
             {error ?? message(run, event)}
@@ -139,21 +190,25 @@ const Game = () => {
       )}
 
       {!isPractice && run?.phase === 'done' && (
-        <Results daily={daily} onShare={() => void room.share()} />
+        <Results daily={daily} run={run} onShare={() => void room.share()} />
       )}
 
-      <footer>
-        {isPractice ? (
-          <>
-            <button onClick={room.startPractice}>Another one</button>
-            <button onClick={room.leavePractice}>Back to today</button>
-          </>
-        ) : (
-          (!run || run.phase === 'done') && (
-            <button onClick={room.startPractice}>Practice room</button>
-          )
-        )}
-      </footer>
+      {picking ? (
+        <Picker onPick={pick} />
+      ) : (
+        <footer>
+          {isPractice ? (
+            <>
+              <button onClick={() => setPicking(true)}>Another one</button>
+              <button onClick={room.leavePractice}>Back to today</button>
+            </>
+          ) : (
+            (!run || run.phase === 'done') && (
+              <button onClick={() => setPicking(true)}>Practice room</button>
+            )
+          )}
+        </footer>
+      )}
     </main>
   );
 };

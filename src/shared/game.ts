@@ -1,25 +1,89 @@
 // Pure game rules, shared by the server (daily room) and the client (practice room).
 
-export const WIDTH = 5;
-export const HEIGHT = 7;
-export const TILES = WIDTH * HEIGHT;
-export const START = 32; // bottom middle
-export const DOOR = 2; // top middle
 export const LIVES = 3;
-export const HOUSE_TRAPS = 5;
-export const COMMUNITY_TRAPS = 4;
+
+/** Each weekday (UTC) has its own twist on the room. Index = Date.getUTCDay(). */
+export const WEEK = [
+  'boss',
+  'dark',
+  'gold',
+  'walls',
+  'doors',
+  'collapse',
+  'big',
+] as const;
+
+export type Twist = (typeof WEEK)[number];
+
+export const TWISTS: Record<Twist, { day: string; name: string; rule: string }> = {
+  dark: {
+    day: 'Monday',
+    name: 'Dark room',
+    rule: 'Pitch black. You only feel the draft where you stand.',
+  },
+  gold: {
+    day: 'Tuesday',
+    name: 'Gold rush',
+    rule: 'Twice the gold, and every coin sits beside a trap.',
+  },
+  walls: {
+    day: 'Wednesday',
+    name: 'The maze',
+    rule: 'Walls block the way. Fewer paths, deadlier traps.',
+  },
+  doors: {
+    day: 'Thursday',
+    name: 'Two doors',
+    rule: 'Two exits. One of them is a trap.',
+  },
+  collapse: {
+    day: 'Friday',
+    name: 'Crumbling floor',
+    rule: 'Tiles break behind you. No going back.',
+  },
+  big: {
+    day: 'Saturday',
+    name: 'The great hall',
+    rule: 'A bigger room, five hearts, more player traps.',
+  },
+  boss: {
+    day: 'Sunday',
+    name: 'Hall of trappers',
+    rule: "Built from the week's deadliest player traps.",
+  },
+};
+
+export type Layout = {
+  twist: Twist;
+  width: number;
+  height: number;
+  start: number;
+  doors: number[];
+  walls: number[];
+  coins: number[];
+  lives: number;
+  /** House traps dealt to everyone. */
+  house: number;
+  /** Most player traps one run can contain. */
+  community: number;
+};
 
 export type Trap = { tile: number; owner: string | null };
 
 export type Phase = 'walk' | 'place' | 'done';
 
 export type Run = {
+  layout: Layout;
   traps: Trap[];
   pos: number;
   lives: number;
   seen: number[];
   /** Trap tiles the player knows about: their own deaths and others' graves. */
   revealed: number[];
+  /** Crumbling floor: tiles that broke behind the player since the last restart. */
+  collapsed: number[];
+  /** Coin tiles picked up. They only count if the player escapes. */
+  coins: number[];
   phase: Phase;
   moves: number;
   escaped: boolean;
@@ -27,29 +91,37 @@ export type Run = {
 };
 
 export type MoveEvent =
-  | { kind: 'step'; draft: boolean }
+  | { kind: 'step'; draft: boolean; coin: boolean }
   | { kind: 'hit'; trap: Trap; dead: boolean }
-  | { kind: 'escape' }
+  | { kind: 'fall'; dead: boolean }
+  | { kind: 'escape'; coin: boolean }
   | { kind: 'illegal' };
 
-export function neighbors(tile: number): number[] {
-  const col = tile % WIDTH;
+type Size = { width: number; height: number };
+
+export const tileCount = (size: Size) => size.width * size.height;
+
+export function neighbors(size: Size, tile: number): number[] {
+  const col = tile % size.width;
+  const count = tileCount(size);
   return [
     col > 0 ? tile - 1 : -1,
-    col < WIDTH - 1 ? tile + 1 : -1,
-    tile - WIDTH,
-    tile + WIDTH,
-  ].filter((n) => n >= 0 && n < TILES);
+    col < size.width - 1 ? tile + 1 : -1,
+    tile - size.width,
+    tile + size.width,
+  ].filter((n) => n >= 0 && n < count);
 }
 
-export function pathExists(blocked: ReadonlySet<number>): boolean {
-  const queue = [START];
+/** True when the entrance still reaches a door that isn't blocked. */
+export function pathExists(layout: Layout, blocked: ReadonlySet<number>): boolean {
+  const walls = new Set(layout.walls);
+  const queue = [layout.start];
   const visited = new Set(queue);
   for (let i = 0; i < queue.length; i++) {
     const current = queue[i]!;
-    if (current === DOOR) return true;
-    for (const next of neighbors(current)) {
-      if (!visited.has(next) && !blocked.has(next)) {
+    if (layout.doors.includes(current)) return true;
+    for (const next of neighbors(layout, current)) {
+      if (!visited.has(next) && !blocked.has(next) && !walls.has(next)) {
         visited.add(next);
         queue.push(next);
       }
@@ -58,9 +130,13 @@ export function pathExists(blocked: ReadonlySet<number>): boolean {
   return false;
 }
 
-/** Tiles that may never hold a trap: the entrance, its doorstep and the exit. */
-export function isProtected(tile: number): boolean {
-  return tile === START || tile === DOOR || neighbors(START).includes(tile);
+/** Tiles that may never hold a trap: the entrance, its doorstep and the exits. */
+export function isProtected(layout: Layout, tile: number): boolean {
+  return (
+    tile === layout.start ||
+    layout.doors.includes(tile) ||
+    neighbors(layout, layout.start).includes(tile)
+  );
 }
 
 /** Small deterministic generator (mulberry32). */
@@ -84,35 +160,117 @@ function shuffled<T>(items: readonly T[], random: () => number): T[] {
   return out;
 }
 
-export function houseTraps(seed: number, count = HOUSE_TRAPS): number[] {
+const SHAPES: Record<
+  Twist,
+  { big: boolean; house: number; community: number; coins: number; walls: number }
+> = {
+  dark: { big: false, house: 4, community: 4, coins: 3, walls: 0 },
+  gold: { big: false, house: 5, community: 4, coins: 6, walls: 0 },
+  walls: { big: false, house: 4, community: 4, coins: 3, walls: 7 },
+  doors: { big: false, house: 4, community: 4, coins: 3, walls: 0 },
+  collapse: { big: false, house: 4, community: 4, coins: 3, walls: 0 },
+  big: { big: true, house: 8, community: 6, coins: 5, walls: 0 },
+  boss: { big: false, house: 2, community: 7, coins: 3, walls: 0 },
+};
+
+/**
+ * The fixed part of a room: its shape, walls, coins and house traps.
+ * The same seed and twist always give the same room.
+ */
+export function makeRoom(
+  seed: number,
+  twist: Twist,
+  extraHouse = 0
+): { layout: Layout; house: Trap[] } {
   const random = seededRandom(seed);
-  const tiles = [...Array(TILES).keys()].filter((t) => !isProtected(t));
-  const chosen = new Set<number>();
-  for (const tile of shuffled(tiles, random)) {
-    if (chosen.size === count) break;
-    chosen.add(tile);
-    if (!pathExists(chosen)) chosen.delete(tile);
+  const shape = SHAPES[twist];
+  const width = shape.big ? 7 : 5;
+  const height = shape.big ? 9 : 7;
+  const middle = Math.floor(width / 2);
+  const layout: Layout = {
+    twist,
+    width,
+    height,
+    start: (height - 1) * width + middle,
+    doors: twist === 'doors' ? [0, width - 1] : [middle],
+    walls: [],
+    coins: [],
+    lives: shape.big ? 5 : LIVES,
+    house: shape.house,
+    community: shape.community,
+  };
+  const open = () =>
+    [...Array(tileCount(layout)).keys()].filter(
+      (t) => !isProtected(layout, t) && !layout.walls.includes(t)
+    );
+
+  for (const tile of shuffled(open(), random)) {
+    if (layout.walls.length === shape.walls) break;
+    layout.walls.push(tile);
+    if (!pathExists(layout, new Set())) layout.walls.pop();
   }
-  return [...chosen];
+
+  const blocked = new Set<number>();
+  if (twist === 'doors') {
+    // One exit is a trap. It counts for the draft, which is the clue.
+    blocked.add(layout.doors[random() < 0.5 ? 0 : 1]!);
+  }
+  const target = blocked.size + shape.house + extraHouse;
+  for (const tile of shuffled(open(), random)) {
+    if (blocked.size === target) break;
+    blocked.add(tile);
+    if (!pathExists(layout, blocked)) blocked.delete(tile);
+  }
+  const house = [...blocked].map((tile) => ({ tile, owner: null }));
+
+  // Gold sits beside the traps where it can, so grabbing it is a gamble.
+  const free = shuffled(
+    open().filter((t) => !blocked.has(t)),
+    random
+  );
+  const risky = free.filter((t) => hasDraft(house, layout, t));
+  const safe = free.filter((t) => !risky.includes(t));
+  layout.coins = [...risky, ...safe].slice(0, shape.coins);
+
+  return { layout, house };
+}
+
+/** Moves a tile between room sizes, centred and aligned to the entrance row. */
+export function moveTile(tile: number, from: Size, to: Size): number | null {
+  const x = (tile % from.width) + Math.floor((to.width - from.width) / 2);
+  const y = Math.floor(tile / from.width) + (to.height - from.height);
+  if (x < 0 || y < 0 || x >= to.width || y >= to.height) return null;
+  return y * to.width + x;
 }
 
 /**
- * House traps plus up to COMMUNITY_TRAPS player traps, taken in the given
- * order. A trap that would overlap or seal the room is skipped.
+ * House traps plus up to layout.community player traps, taken in the given
+ * order. A trap that would overlap, sit on a wall or seal the room is skipped.
  */
 export function buildRoom(
-  house: readonly number[],
+  layout: Layout,
+  house: readonly Trap[],
   community: readonly Trap[]
 ): Trap[] {
-  const traps: Trap[] = house.map((tile) => ({ tile, owner: null }));
-  const blocked = new Set(house);
+  const traps: Trap[] = [...house];
+  const blocked = new Set(house.map((t) => t.tile));
   let added = 0;
   for (const trap of community) {
-    if (added === COMMUNITY_TRAPS) break;
-    if (isProtected(trap.tile) || blocked.has(trap.tile)) continue;
-    blocked.add(trap.tile);
-    if (!pathExists(blocked)) {
-      blocked.delete(trap.tile);
+    if (added === layout.community) break;
+    const tile = trap.tile;
+    if (
+      !Number.isInteger(tile) ||
+      tile < 0 ||
+      tile >= tileCount(layout) ||
+      isProtected(layout, tile) ||
+      layout.walls.includes(tile) ||
+      blocked.has(tile)
+    ) {
+      continue;
+    }
+    blocked.add(tile);
+    if (!pathExists(layout, blocked)) {
+      blocked.delete(tile);
       continue;
     }
     traps.push(trap);
@@ -121,13 +279,16 @@ export function buildRoom(
   return traps;
 }
 
-export function newRun(traps: Trap[], graves: number[] = []): Run {
+export function newRun(layout: Layout, traps: Trap[], graves: number[] = []): Run {
   return {
+    layout,
     traps,
-    pos: START,
-    lives: LIVES,
-    seen: [START],
+    pos: layout.start,
+    lives: layout.lives,
+    seen: [layout.start],
     revealed: graves.filter((g) => traps.some((t) => t.tile === g)),
+    collapsed: [],
+    coins: [],
     phase: 'walk',
     moves: 0,
     escaped: false,
@@ -136,46 +297,74 @@ export function newRun(traps: Trap[], graves: number[] = []): Run {
 }
 
 /** True when a trap sits directly beside the tile (the only clue a player gets). */
-export function hasDraft(traps: readonly Trap[], tile: number): boolean {
-  const around = neighbors(tile);
+export function hasDraft(traps: readonly Trap[], size: Size, tile: number): boolean {
+  const around = neighbors(size, tile);
   return traps.some((t) => around.includes(t.tile));
 }
 
+/** Tiles the player may step onto next. */
+export function legalMoves(run: Run): number[] {
+  if (run.phase !== 'walk') return [];
+  return neighbors(run.layout, run.pos).filter(
+    (n) =>
+      !run.layout.walls.includes(n) &&
+      !run.revealed.includes(n) &&
+      !run.collapsed.includes(n)
+  );
+}
+
+/** Back to the entrance with one heart less; a crumbled floor rebuilds itself. */
+function restart(run: Run, moves: number): Run {
+  const lives = run.lives - 1;
+  return {
+    ...run,
+    moves,
+    lives,
+    pos: run.layout.start,
+    collapsed: [],
+    phase: lives === 0 ? 'done' : 'walk',
+  };
+}
+
 export function applyMove(run: Run, tile: number): { run: Run; event: MoveEvent } {
-  if (
-    run.phase !== 'walk' ||
-    !neighbors(run.pos).includes(tile) ||
-    run.revealed.includes(tile)
-  ) {
+  if (!legalMoves(run).includes(tile)) {
     return { run, event: { kind: 'illegal' } };
   }
   const moves = run.moves + 1;
   const trap = run.traps.find((t) => t.tile === tile);
   if (trap) {
-    const lives = run.lives - 1;
-    const dead = lives === 0;
+    const next = restart({ ...run, revealed: [...run.revealed, tile] }, moves);
+    return { run: next, event: { kind: 'hit', trap, dead: next.lives === 0 } };
+  }
+
+  const coin = run.layout.coins.includes(tile) && !run.coins.includes(tile);
+  const leaving =
+    run.layout.twist === 'collapse' && run.pos !== run.layout.start
+      ? [...run.collapsed, run.pos]
+      : run.collapsed;
+  const next: Run = {
+    ...run,
+    moves,
+    pos: tile,
+    seen: run.seen.includes(tile) ? run.seen : [...run.seen, tile],
+    coins: coin ? [...run.coins, tile] : run.coins,
+    collapsed: leaving,
+  };
+
+  if (run.layout.doors.includes(tile)) {
     return {
-      run: {
-        ...run,
-        moves,
-        lives,
-        pos: START,
-        revealed: [...run.revealed, tile],
-        phase: dead ? 'done' : 'walk',
-      },
-      event: { kind: 'hit', trap, dead },
+      run: { ...next, escaped: true, phase: 'place' },
+      event: { kind: 'escape', coin },
     };
   }
-  const seen = run.seen.includes(tile) ? run.seen : [...run.seen, tile];
-  if (tile === DOOR) {
-    return {
-      run: { ...run, moves, seen, pos: tile, escaped: true, phase: 'place' },
-      event: { kind: 'escape' },
-    };
+  if (legalMoves(next).length === 0) {
+    // Nowhere left to stand: the floor gives way.
+    const fallen = restart(next, moves);
+    return { run: fallen, event: { kind: 'fall', dead: fallen.lives === 0 } };
   }
   return {
-    run: { ...run, moves, seen, pos: tile },
-    event: { kind: 'step', draft: hasDraft(run.traps, tile) },
+    run: next,
+    event: { kind: 'step', draft: hasDraft(run.traps, run.layout, tile), coin },
   };
 }
 
@@ -184,8 +373,9 @@ export function canPlace(run: Run, tile: number): boolean {
     run.phase === 'place' &&
     Number.isInteger(tile) &&
     tile >= 0 &&
-    tile < TILES &&
-    !isProtected(tile) &&
+    tile < tileCount(run.layout) &&
+    !isProtected(run.layout, tile) &&
+    !run.layout.walls.includes(tile) &&
     !run.traps.some((t) => t.tile === tile)
   );
 }
@@ -195,12 +385,30 @@ export function placeTrap(run: Run, tile: number): Run {
   return { ...run, placed: tile, phase: 'done' };
 }
 
-/** What the player is allowed to know. Hidden traps stay hidden while walking. */
+/** Gold that counts: only what you carried out of the room. */
+export const gold = (run: Run) => (run.escaped ? run.coins.length : 0);
+
+/** What the player is allowed to see. */
 export type RunView = {
+  width: number;
+  height: number;
+  twist: Twist;
+  start: number;
+  doors: number[];
+  walls: number[];
+  /** Coins still on the floor that the player can see. */
+  coins: number[];
+  /** Coins carried; they count only if the player escapes. */
+  carried: number;
+  maxLives: number;
   pos: number;
   lives: number;
-  seen: { tile: number; draft: boolean }[];
+  /** Visited tiles. draft is null when it's too dark to tell. */
+  seen: { tile: number; draft: boolean | null }[];
   graves: Trap[];
+  collapsed: number[];
+  /** Tiles the player may step onto now. */
+  options: number[];
   /** Every trap in the room; only filled once the walk is over. */
   traps: Trap[] | null;
   /** Tiles where a new trap may not go; only filled while placing. */
@@ -212,15 +420,36 @@ export type RunView = {
 };
 
 export function toView(run: Run): RunView {
+  const { layout } = run;
+  const walking = run.phase === 'walk';
+  const dark = layout.twist === 'dark' && walking;
+  const near = [run.pos, ...neighbors(layout, run.pos)];
   return {
+    width: layout.width,
+    height: layout.height,
+    twist: layout.twist,
+    start: layout.start,
+    doors: layout.doors,
+    walls: layout.walls,
+    coins: layout.coins.filter(
+      (t) => !run.coins.includes(t) && (!dark || near.includes(t))
+    ),
+    carried: run.coins.length,
+    maxLives: layout.lives,
     pos: run.pos,
     lives: run.lives,
-    seen: run.seen.map((tile) => ({ tile, draft: hasDraft(run.traps, tile) })),
+    seen: run.seen.map((tile) => ({
+      tile,
+      draft:
+        dark && tile !== run.pos ? null : hasDraft(run.traps, layout, tile),
+    })),
     graves: run.traps.filter((t) => run.revealed.includes(t.tile)),
-    traps: run.phase === 'walk' ? null : run.traps,
+    collapsed: run.collapsed,
+    options: legalMoves(run),
+    traps: walking ? null : run.traps,
     blocked:
       run.phase === 'place'
-        ? [...Array(TILES).keys()].filter((t) => !canPlace(run, t))
+        ? [...Array(tileCount(layout)).keys()].filter((t) => !canPlace(run, t))
         : [],
     phase: run.phase,
     moves: run.moves,

@@ -19,7 +19,22 @@ escaped before you**. Get out alive, and you hide your own trap for everyone who
 6. The results card shows how many escaped and died today, your streak, how many people your traps
    have caught, and the deadliest trappers of the day.
 
-No account needed to try it: **Practice room** gives you a random room anytime, and it isn't scored.
+**Gold.** Coins lie on the floor, mostly right beside traps. They only count if you get out,
+so every coin is a choice: play it safe, or get greedy. The richest escapers of the day are listed.
+
+## A different room every day of the week
+
+| Day (UTC) | Room | Twist |
+| --- | --- | --- |
+| Monday | Dark room | Pitch black: you only feel the draft on the tile you stand on |
+| Tuesday | Gold rush | Twice the gold, and every coin sits beside a trap |
+| Wednesday | The maze | Walls block the way: fewer paths, deadlier traps |
+| Thursday | Two doors | Two exits, and one of them is a trap |
+| Friday | Crumbling floor | Tiles break behind you, so there's no going back. Corner yourself and you fall |
+| Saturday | The great hall | A 7 × 9 room, five hearts, more player traps |
+| Sunday | Hall of trappers | Built from the week's deadliest player traps |
+
+No account needed to try it: **Practice room** lets you play any day's room anytime, unscored.
 
 ## Why it's a Reddit game
 

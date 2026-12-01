@@ -3,15 +3,14 @@ import type { DailyState, ErrorResponse, MoveResponse } from '../shared/api';
 import {
   applyMove,
   buildRoom,
-  houseTraps,
+  makeRoom,
   newRun,
   placeTrap,
   toView,
-  HOUSE_TRAPS,
-  COMMUNITY_TRAPS,
   type MoveEvent,
   type Run,
   type RunView,
+  type Twist,
 } from '../shared/game';
 
 async function call<T>(path: string, body?: object): Promise<T> {
@@ -32,10 +31,15 @@ async function call<T>(path: string, body?: object): Promise<T> {
   return (await res.json()) as T;
 }
 
-const practiceRun = (): Run => {
+/** A practice room: house traps stand in for the players' ones. */
+const practiceRun = (twist: Twist): Run => {
   const seed = Math.floor(Math.random() * 2 ** 31);
-  const count = HOUSE_TRAPS + COMMUNITY_TRAPS - 1;
-  return newRun(buildRoom(houseTraps(seed, count), []));
+  const { layout } = makeRoom(seed, twist);
+  const extra = Math.max(0, layout.community - 1);
+  const house = makeRoom(seed, twist, extra).house.filter(
+    (t) => !layout.coins.includes(t.tile)
+  );
+  return newRun(layout, buildRoom(layout, house, []));
 };
 
 /** The daily room (server) or a throwaway practice room (local). */
@@ -69,7 +73,10 @@ export function useRoom() {
     let live = true;
     call<DailyState>('/api/state')
       .then((state) => live && setDaily(state))
-      .catch((err: unknown) => live && setError(err instanceof Error ? err.message : String(err)));
+      .catch(
+        (err: unknown) =>
+          live && setError(err instanceof Error ? err.message : String(err))
+      );
     return () => {
       live = false;
     };
@@ -110,9 +117,9 @@ export function useRoom() {
     retry: load,
     share: () =>
       guard(async () => setDaily(await call<DailyState>('/api/share', {}))),
-    startPractice: () => {
+    startPractice: (twist: Twist) => {
       setEvent(null);
-      setPractice(practiceRun());
+      setPractice(practiceRun(twist));
     },
     leavePractice: () => {
       setEvent(null);

@@ -4,6 +4,7 @@ import { requestExpandedMode } from '@devvit/web/client';
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { DailyState } from '../shared/api';
+import { TWISTS } from '../shared/game';
 import { Door, Grave, Spikes } from './art';
 
 const Splash = () => {
@@ -27,6 +28,15 @@ const Splash = () => {
       <p className="tagline">
         Escape today's room. Then booby-trap it for everyone else.
       </p>
+      {daily && (
+        <p className="today">
+          <b>
+            {TWISTS[daily.twist].day}: {TWISTS[daily.twist].name}
+          </b>
+          <br />
+          {TWISTS[daily.twist].rule}
+        </p>
+      )}
       <p className="tally">
         {daily && daily.stats.players > 0
           ? `Room #${daily.room}: ${daily.stats.escaped} escaped, ${daily.stats.died} died`

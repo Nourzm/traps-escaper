@@ -1,16 +1,20 @@
 // Local preview of the built client with the real game rules and an in-memory store.
 // Run: npm run build && node --import ./tools/ts-resolve.mjs tools/preview-server.ts
-// Open http://localhost:5199/game.html (add ?as=name to play as someone else).
+// Open http://localhost:5199/game.html
+//   ?as=name  play as someone else
+//   ?day=N    play the room N days from today (to try each weekday's twist)
 // Before you play, two made-up local players set traps and fall, so the room isn't empty.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { getState, move, place, claimShare, type Player } from '../src/server/core/daily';
 import { memoryStore } from '../src/server/core/memory-store';
-import { DOOR, START, isProtected, neighbors, houseTraps } from '../src/shared/game';
+import type { Store } from '../src/server/core/store';
+import { isProtected, neighbors, tileCount, type Run } from '../src/shared/game';
 
 const store = memoryStore();
 const root = join(import.meta.dirname, '..', 'dist', 'client');
+const DAY = 86_400_000;
 const types: Record<string, string> = {
   '.html': 'text/html',
   '.js': 'text/javascript',
@@ -18,34 +22,58 @@ const types: Record<string, string> = {
   '.svg': 'image/svg+xml',
 };
 
-async function seed() {
-  const now = Date.now();
-  const house = houseTraps(Math.floor(now / 86_400_000) - Math.floor(Date.UTC(2026, 10, 28) / 86_400_000) + 1);
+/** Preview only: the safe route through a player's room. */
+async function safeRoute(s: Store, now: number, p: Player): Promise<number[]> {
+  const { room } = await getState(s, now, p);
+  const run = JSON.parse((await s.get(`room:${room}:run:${p.id}`))!) as Run;
+  const { layout } = run;
+  const bad = new Set([...run.traps.map((t) => t.tile), ...layout.walls]);
+  const prev = new Map<number, number>([[layout.start, layout.start]]);
+  const queue = [layout.start];
+  let end: number | undefined;
+  for (let q = 0; q < queue.length && end === undefined; q++)
+    for (const n of neighbors(layout, queue[q]!))
+      if (!prev.has(n) && !bad.has(n)) {
+        prev.set(n, queue[q]!);
+        if (layout.doors.includes(n)) {
+          end = n;
+          break;
+        }
+        queue.push(n);
+      }
+  const path: number[] = [];
+  for (let t = end!; t !== layout.start; t = prev.get(t)!) path.unshift(t);
+  return path;
+}
+
+const seeded = new Set<number>();
+async function seed(now: number) {
+  const day = Math.floor(now / DAY);
+  if (seeded.has(day)) return;
+  seeded.add(day);
   for (const [i, name] of ['local_alice', 'local_bob'].entries()) {
     const p = { id: `t2_${name}`, name };
-    await getState(store, now, p);
-    // Walk a safe route using knowledge only a test harness has.
-    const raw = await store.get(`room:${(await getState(store, now, p)).room}:run:${p.id}`);
-    const traps = (JSON.parse(raw!) as { traps: { tile: number }[] }).traps.map((t) => t.tile);
-    const prev = new Map<number, number>([[START, START]]);
-    const queue = [START];
-    for (let q = 0; q < queue.length; q++)
-      for (const n of neighbors(queue[q]!))
-        if (!prev.has(n) && !traps.includes(n)) prev.set(n, queue[q]!), queue.push(n);
-    const path: number[] = [];
-    for (let t = DOOR; t !== START; t = prev.get(t)!) path.unshift(t);
-    // Bob trips once on a house trap first so a grave exists.
+    const path = await safeRoute(store, now, p);
+    // Bob trips once first so a grave exists.
     if (i === 1) {
-      const trap = house.find((t) => neighbors(START).some((n) => neighbors(n).includes(t)));
-      const step = trap === undefined ? undefined : neighbors(START).find((n) => neighbors(n).includes(trap));
-      if (trap !== undefined && step !== undefined && !traps.includes(step)) {
+      const raw = await store.get(`room:${(await getState(store, now, p)).room}:run:${p.id}`);
+      const run = JSON.parse(raw!) as Run;
+      const step = neighbors(run.layout, run.layout.start).find((n) =>
+        run.traps.some((t) => neighbors(run.layout, n).includes(t.tile) && !run.layout.doors.includes(t.tile))
+      );
+      const trap = step === undefined ? undefined : run.traps.find((t) => neighbors(run.layout, step).includes(t.tile));
+      if (step !== undefined && trap) {
         await move(store, now, p, step);
-        await move(store, now, p, trap);
+        await move(store, now, p, trap.tile);
       }
     }
     for (const t of path) await move(store, now, p, t);
-    const spot = [12, 17, 7, 22].find((t) => !isProtected(t) && !house.includes(t))!;
-    await place(store, now, p, i === 0 ? spot : spot + 1);
+    const raw = await store.get(`room:${(await getState(store, now, p)).room}:run:${p.id}`);
+    const run = JSON.parse(raw!) as Run;
+    const spots = [...Array(tileCount(run.layout)).keys()].filter(
+      (t) => !isProtected(run.layout, t) && !run.layout.walls.includes(t) && !run.traps.some((x) => x.tile === t)
+    );
+    await place(store, now, p, spots[Math.floor(spots.length / 2) + i]!);
   }
 }
 
@@ -55,49 +83,37 @@ const body = async (req: import('node:http').IncomingMessage) => {
   return JSON.parse(data || '{}') as { tile?: number };
 };
 
-await seed();
-
 createServer(async (req, res) => {
   const url = new URL(req.url!, 'http://localhost');
   const referer = new URL(req.headers.referer ?? 'http://localhost/');
-  const name = referer.searchParams.get('as') ?? 'you';
+  const params = url.pathname.startsWith('/api') || url.pathname.startsWith('/debug') ? referer.searchParams : url.searchParams;
+  const name = params.get('as') ?? 'you';
+  const now = Date.now() + Number(params.get('day') ?? 0) * DAY;
   const player: Player = { id: `t2_${name}`, name };
   const json = (data: unknown, status = 200) => {
     res.writeHead(status, { 'content-type': 'application/json' });
     res.end(JSON.stringify(data));
   };
   try {
-    if (url.pathname === '/debug/route') {
-      // Preview only: the safe route for this player, to test the escape screens.
-      const { room } = await getState(store, Date.now(), player);
-      const raw = await store.get(`room:${room}:run:${player.id}`);
-      const traps = (JSON.parse(raw!) as { traps: { tile: number }[] }).traps.map((t) => t.tile);
-      const prev = new Map<number, number>([[START, START]]);
-      const queue = [START];
-      for (let q = 0; q < queue.length; q++)
-        for (const n of neighbors(queue[q]!))
-          if (!prev.has(n) && !traps.includes(n)) prev.set(n, queue[q]!), queue.push(n);
-      const path: number[] = [];
-      for (let t = DOOR; t !== START; t = prev.get(t)!) path.unshift(t);
-      return json(path);
-    }
+    await seed(now);
+    if (url.pathname === '/debug/route') return json(await safeRoute(store, now, player));
     if (url.pathname === '/api/state') {
-      return json(await getState(store, Date.now(), player, { peek: url.searchParams.get('peek') === '1' }));
+      return json(await getState(store, now, player, { peek: url.searchParams.get('peek') === '1' }));
     }
     if (url.pathname === '/api/move') {
       const { tile } = await body(req);
-      const { event } = await move(store, Date.now(), player, tile!);
-      return json({ event, state: await getState(store, Date.now(), player) });
+      const { event } = await move(store, now, player, tile!);
+      return json({ event, state: await getState(store, now, player) });
     }
     if (url.pathname === '/api/place') {
       const { tile } = await body(req);
-      if (!(await place(store, Date.now(), player, tile!))) return json({ status: 'error', message: "A trap can't go there." }, 400);
-      return json(await getState(store, Date.now(), player));
+      if (!(await place(store, now, player, tile!))) return json({ status: 'error', message: "A trap can't go there." }, 400);
+      return json(await getState(store, now, player));
     }
     if (url.pathname === '/api/share') {
-      const text = await claimShare(store, Date.now(), player);
+      const text = await claimShare(store, now, player);
       console.log(`[would post comment] ${text}`);
-      return json(await getState(store, Date.now(), player));
+      return json(await getState(store, now, player));
     }
     const file = join(root, url.pathname === '/' ? 'game.html' : url.pathname);
     const data = await readFile(file);

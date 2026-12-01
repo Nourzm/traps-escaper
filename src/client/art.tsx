@@ -34,7 +34,29 @@ export const Spikes = ({ color = '#e9e4da' }: { color?: string }) => (
   </svg>
 );
 
-export const Heart = ({ full }: { full: boolean }) => (
+export const Coin = () => (
+  <svg viewBox="0 0 48 48" aria-hidden="true">
+    <circle cx="24" cy="25" r="14" fill="#b7791f" />
+    <circle cx="24" cy="23" r="14" fill="#ffd166" />
+    <circle cx="24" cy="23" r="9.5" fill="none" stroke="#d69e2e" strokeWidth="2" />
+    <path d="M24 16v14M20 19.5h6a2.5 2.5 0 0 1 0 5h-4a2.5 2.5 0 0 0 0 5h6" stroke="#9c6b16" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+  </svg>
+);
+
+export const Wall = () => (
+  <svg viewBox="0 0 48 48" aria-hidden="true">
+    <rect x="2" y="2" width="44" height="44" rx="5" fill="#2a2420" />
+    <path d="M2 16h44M2 30h44M18 2v14M34 16v14M14 30v16M32 30v16" stroke="#120f0d" strokeWidth="2.5" />
+  </svg>
+);
+
+export const Crack = () => (
+  <svg viewBox="0 0 48 48" aria-hidden="true">
+    <path d="M8 10 18 20l-4 9 9 6 3 9M18 20l12-8 6 8M23 35l12-2 5 7" stroke="#0e0b09" strokeWidth="3" fill="none" strokeLinejoin="round" />
+  </svg>
+);
+
+export const Heart =({ full }: { full: boolean }) => (
   <svg viewBox="0 0 24 24" className="heart" aria-hidden="true">
     <path
       d="M12 21S3 15 3 8.8C3 6 5.2 4 7.8 4c1.8 0 3.3 1 4.2 2.5C12.9 5 14.4 4 16.2 4 18.8 4 21 6 21 8.8 21 15 12 21 12 21z"
