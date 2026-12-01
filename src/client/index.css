@@ -57,67 +57,98 @@ main.wide {
 
 /* ---------- Rooms: each weekday has its own place ---------- */
 
+/*
+ * Layers, top first: the weekday's decoration, a vignette that keeps the
+ * board readable, torchlight from above, then a carved stone wall tinted
+ * with the weekday's colours. The art lives in ./scenes (tools/paint-scenes.mjs).
+ */
 main[data-twist] {
   background:
-    var(--scene, none),
-    radial-gradient(ellipse at 50% -10%, var(--glow, rgba(255, 159, 28, 0.18)), transparent 60%);
+    var(--deco, linear-gradient(transparent, transparent)),
+    radial-gradient(ellipse 75% 60% at 50% 45%, transparent 35%, rgba(0, 0, 0, 0.72)),
+    radial-gradient(ellipse at 50% -10%, var(--glow, rgba(255, 159, 28, 0.18)), transparent 60%),
+    url('./scenes/wall.svg') center top / 240px repeat,
+    linear-gradient(var(--wall-a, #2a231d), var(--wall-b, #120e0b));
+  background-attachment: fixed;
 }
 
 /* Monday: a cold crypt. */
 main[data-twist='dark'] {
   --glow: rgba(90, 120, 200, 0.18);
+  --wall-a: #23262f;
+  --wall-b: #0d0e13;
   --tile-a: #3a3b44;
   --tile-b: #22232a;
+  --deco:
+    url('./scenes/cobweb-l.svg') left top / 130px no-repeat,
+    url('./scenes/cobweb-r.svg') right top / 130px no-repeat;
 }
 
 /* Tuesday: the treasury. */
 main[data-twist='gold'] {
-  --glow: rgba(255, 196, 70, 0.28);
+  --glow: rgba(255, 196, 70, 0.3);
+  --wall-a: #3a2c18;
+  --wall-b: #150f07;
   --tile-a: #54452f;
   --tile-b: #33291b;
-  --scene: repeating-linear-gradient(90deg, rgba(255, 209, 102, 0.035) 0 22px, transparent 22px 70px);
+  --deco:
+    url('./scenes/treasure.svg') center bottom / 400px auto repeat-x,
+    url('./scenes/column.svg') left -18px top / auto 100% no-repeat,
+    url('./scenes/column.svg') right -18px top / auto 100% no-repeat;
 }
 
 /* Wednesday: an overgrown forest maze. */
 main[data-twist='walls'] {
-  --glow: rgba(120, 190, 90, 0.2);
+  --glow: rgba(120, 190, 90, 0.22);
+  --wall-a: #262e1e;
+  --wall-b: #0c1009;
   --tile-a: #3f4634;
   --tile-b: #262c1f;
-  --scene:
-    radial-gradient(circle at 8% 30%, rgba(90, 150, 60, 0.16), transparent 22%),
-    radial-gradient(circle at 92% 55%, rgba(90, 150, 60, 0.14), transparent 24%),
-    radial-gradient(circle at 15% 85%, rgba(60, 120, 50, 0.14), transparent 20%);
+  --deco: url('./scenes/vines.svg') center top / 400px auto repeat-x;
 }
 
 /* Thursday: the temple of two gates. */
 main[data-twist='doors'] {
-  --glow: rgba(230, 200, 150, 0.2);
+  --glow: rgba(230, 200, 150, 0.22);
+  --wall-a: #3d3428;
+  --wall-b: #16120d;
   --tile-a: #5a4f40;
   --tile-b: #372f25;
-  --scene: repeating-linear-gradient(90deg, rgba(240, 220, 180, 0.04) 0 26px, transparent 26px 84px);
+  --deco:
+    url('./scenes/column.svg') left -18px top / auto 100% no-repeat,
+    url('./scenes/column.svg') right -18px top / auto 100% no-repeat;
 }
 
 /* Friday: a crumbling volcano vault. */
 main[data-twist='collapse'] {
-  --glow: rgba(255, 90, 30, 0.12);
+  --glow: rgba(255, 90, 30, 0.14);
+  --wall-a: #2e1a15;
+  --wall-b: #120806;
   --tile-a: #4a3530;
   --tile-b: #2b1d1a;
-  --scene: radial-gradient(ellipse at 50% 110%, rgba(255, 80, 20, 0.28), transparent 55%);
+  --deco: url('./scenes/lava.svg') center bottom / 400px auto repeat-x;
 }
 
 /* Saturday: the great marble hall. */
 main[data-twist='big'] {
-  --glow: rgba(235, 230, 220, 0.16);
+  --glow: rgba(235, 230, 220, 0.18);
+  --wall-a: #3b3833;
+  --wall-b: #151412;
   --tile-a: #55514b;
   --tile-b: #36332f;
-  --scene: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0 30px, transparent 30px 96px);
+  --deco:
+    url('./scenes/column.svg') left -18px top / auto 100% no-repeat,
+    url('./scenes/column.svg') right -18px top / auto 100% no-repeat;
 }
 
 /* Sunday: the hall of trappers. */
 main[data-twist='boss'] {
-  --glow: rgba(170, 120, 255, 0.22);
+  --glow: rgba(170, 120, 255, 0.24);
+  --wall-a: #2a2033;
+  --wall-b: #0e0a12;
   --tile-a: #463a4f;
   --tile-b: #2a2231;
+  --deco: url('./scenes/runes.svg') center bottom -170px / min(120vw, 460px) no-repeat;
 }
 
 /* ---------- Header ---------- */
@@ -157,7 +188,34 @@ h2 {
   font-weight: 700;
   margin: 0;
   letter-spacing: 0.05em;
-  text-shadow: 0 2px 0 #000, 0 0 18px rgba(255, 159, 28, 0.25);
+}
+
+/*
+ * Carved gold: a bright top edge, a dark band through the middle like light
+ * on polished metal, a bronze rim, a hard shadow below and a faint glow.
+ */
+h1,
+h2,
+h3,
+.twist,
+.today b {
+  color: #f3c14f;
+  background: linear-gradient(
+    180deg,
+    #fffbe0 0%,
+    #ffe48a 22%,
+    #f2b53c 46%,
+    #a8661a 50%,
+    #f6cd5e 56%,
+    #e0a032 78%,
+    #8a5514 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0.6px rgba(74, 40, 6, 0.85);
+  filter: drop-shadow(0 1px 0 #3b2105) drop-shadow(0 2px 1px rgba(0, 0, 0, 0.9))
+    drop-shadow(0 0 8px rgba(255, 176, 60, 0.28));
 }
 
 h1 {
@@ -165,8 +223,7 @@ h1 {
 }
 
 h2 {
-  font-size: 17px;
-  color: var(--gold);
+  font-size: 18px;
   margin-bottom: 8px;
 }
 
@@ -474,12 +531,15 @@ h3 {
   letter-spacing: 0.08em;
 }
 
+/* Each element's name glows in its own colour behind the gold. */
 .side.pyr h3 {
-  color: #ffb066;
+  filter: drop-shadow(0 1px 0 #3b2105) drop-shadow(0 2px 1px rgba(0, 0, 0, 0.9))
+    drop-shadow(0 0 9px rgba(255, 110, 30, 0.6));
 }
 
 .side.hydor h3 {
-  color: #8fd3ff;
+  filter: drop-shadow(0 1px 0 #3b2105) drop-shadow(0 2px 1px rgba(0, 0, 0, 0.9))
+    drop-shadow(0 0 9px rgba(70, 170, 255, 0.65));
 }
 
 h3 small {
@@ -487,7 +547,8 @@ h3 small {
   font-size: 13px;
   font-style: italic;
   letter-spacing: 0;
-  color: var(--stone-400);
+  -webkit-text-fill-color: var(--stone-400);
+  -webkit-text-stroke: 0;
 }
 
 .heroes .side > div {
@@ -728,7 +789,9 @@ blockquote {
 }
 
 .splash h1 {
-  font-size: 32px;
+  font-size: 34px;
+  letter-spacing: 0.06em;
+  -webkit-text-stroke-width: 0.9px;
 }
 
 .tagline,
