@@ -3,6 +3,10 @@ import { heroName } from '../shared/game';
 import coin from './art/coin.webp';
 import crack from './art/crack.webp';
 import door from './art/door.webp';
+import happyHydora from './art/happy-hydora.webp';
+import happyHydoros from './art/happy-hydoros.webp';
+import happyPyra from './art/happy-pyra.webp';
+import happyPyros from './art/happy-pyros.webp';
 import grave from './art/grave.webp';
 import heart from './art/heart.webp';
 import hydora from './art/hero-hydora.webp';
@@ -12,6 +16,10 @@ import pyros from './art/hero-pyros.webp';
 import logo from './art/logo.webp';
 import lava from './art/pool-lava.webp';
 import poison from './art/pool-poison.webp';
+import sadHydora from './art/sad-hydora.webp';
+import sadHydoros from './art/sad-hydoros.webp';
+import sadPyra from './art/sad-pyra.webp';
+import sadPyros from './art/sad-pyros.webp';
 import tar from './art/pool-tar.webp';
 import water from './art/pool-water.webp';
 import skull from './art/skull.webp';
@@ -51,6 +59,16 @@ export const Hero = ({ hero }: { hero: HeroType }) => (
     draggable={false}
     aria-hidden="true"
   />
+);
+
+const POSES = {
+  happy: { pyr: { girl: happyPyra, boy: happyPyros }, hydor: { girl: happyHydora, boy: happyHydoros } },
+  sad: { pyr: { girl: sadPyra, boy: sadPyros }, hydor: { girl: sadHydora, boy: sadHydoros } },
+};
+
+/** The hero at the end of the day: cheering with gold, or sad and sooty. */
+export const HeroPose = ({ hero, mood }: { hero: HeroType; mood: 'happy' | 'sad' }) => (
+  <Art src={POSES[mood][hero.element][hero.look]} className={`pose ${mood}`} />
 );
 
 const POOLS: Record<TrapKind, string> = { poison, tar, lava, water };

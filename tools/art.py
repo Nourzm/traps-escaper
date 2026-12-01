@@ -6,7 +6,42 @@ Run: python -I tools/art.py [contact]
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
+
+
+def clear_checker(img):
+    """Some sheets come back with a grey-and-white checkerboard painted in
+    instead of real transparency. Clear every light grey pixel connected to
+    the edge of the image; the characters (even white robes) are enclosed by
+    dark outlines, so they stay."""
+    if img.getpixel((2, 2))[3] < 255:
+        return img  # already transparent
+    rgb = img.convert("RGB")
+    # Light and grey: every channel high and all three close together.
+    r, g, b = rgb.split()
+    spread = Image.eval(
+        Image.merge("RGB", (r, g, b)).convert("HSV").split()[1], lambda s: 255 if s <= 18 else 0
+    )
+    light = Image.eval(rgb.convert("L"), lambda v: 255 if v >= 185 else 0)
+    mask = Image.composite(light, Image.new("L", img.size, 0), spread)
+    # Flood from many points along the edges, marking the background as 128.
+    w, h = img.size
+    for x in range(0, w, 6):
+        for y in (0, h - 1):
+            if mask.getpixel((x, y)) == 255:
+                ImageDraw.floodfill(mask, (x, y), 128)
+    for y in range(0, h, 6):
+        for x in (0, w - 1):
+            if mask.getpixel((x, y)) == 255:
+                ImageDraw.floodfill(mask, (x, y), 128)
+    background = mask.point(lambda v: 255 if v == 128 else 0)
+    # Grow it by a pixel to take the pale fringe along the outlines too.
+    background = background.filter(ImageFilter.MaxFilter(3))
+    alpha = Image.composite(Image.new("L", img.size, 0), img.getchannel("A"), background)
+    out = img.copy()
+    out.putalpha(alpha)
+    print(f"cleared a painted checkerboard ({sum(1 for v in background.getdata() if v) * 100 // (w * h)}% of the image)")
+    return out
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "art" / "incoming"
@@ -17,6 +52,9 @@ SIZES = {
     "bg-": (720, 1260, False),
     "hero-": (320, 320, True),
     "pool-": (192, 192, True),
+    "tile-": (256, 256, True),
+    "happy-": (360, 360, True),
+    "sad-": (360, 360, True),
     "logo": (900, 300, True),
     "button": (720, 250, True),
     "tablet": (720, 360, True),
@@ -36,6 +74,9 @@ SHEETS = {
     "sheet-pools": [["pool-poison", "pool-tar", "pool-lava", "pool-water"]],
     "sheet-pieces": [["door", "coin", "grave", "heart"], ["skull", "wall", "crack", "torch"]],
     "sheet-frames": [["button-blank"], ["tablet"]],
+    "sheet-tiles": [["tile-floor", "tile-greek"]],
+    "sheet-happy": [["happy-pyra", "happy-pyros", "happy-hydora", "happy-hydoros"]],
+    "sheet-sad": [["sad-pyra", "sad-pyros", "sad-hydora", "sad-hydoros"]],
 }
 
 STEP = 4  # work on a quarter-size mask; plenty to find whole items
@@ -52,11 +93,12 @@ def blobs(img):
         for x0 in range(w):
             if not solid[y0][x0] or seen[y0][x0]:
                 continue
-            stack, box, size = [(x0, y0)], [x0, y0, x0, y0], 0
+            stack, box, size, cells = [(x0, y0)], [x0, y0, x0, y0], 0, []
             seen[y0][x0] = True
             while stack:
                 x, y = stack.pop()
                 size += 1
+                cells.append((x, y))
                 box = [min(box[0], x), min(box[1], y), max(box[2], x), max(box[3], y)]
                 # Reach 3 cells, so a flame tip or a wisp of fume stays with its item.
                 for dy in range(-3, 4):
@@ -65,9 +107,18 @@ def blobs(img):
                         if 0 <= nx < w and 0 <= ny < h and solid[ny][nx] and not seen[ny][nx]:
                             seen[ny][nx] = True
                             stack.append((nx, ny))
-            boxes.append((size, box))
-    biggest = max(s for s, _ in boxes)
-    return [[b[0] * STEP, b[1] * STEP, (b[2] + 1) * STEP, (b[3] + 1) * STEP] for s, b in boxes if s > biggest * 0.05]
+            # Remember which cells are this item, to hide neighbours that poke into its box.
+            own = Image.new("L", (w, h), 0)
+            for cell in cells:
+                own.putpixel(cell, 255)
+            own = own.resize(img.size, Image.NEAREST).filter(ImageFilter.MaxFilter(2 * STEP + 1))
+            boxes.append((size, box, own))
+    biggest = max(s for s, _, _ in boxes)
+    return [
+        [b[0] * STEP, b[1] * STEP, (b[2] + 1) * STEP, (b[3] + 1) * STEP, own]
+        for s, b, own in boxes
+        if s > biggest * 0.05
+    ]
 
 
 def columns(img):
@@ -91,10 +142,12 @@ def cut_sheets():
         path = SRC / f"{sheet}.png"
         if not path.exists():
             continue
-        img = Image.open(path).convert("RGBA")
+        img = clear_checker(Image.open(path).convert("RGBA"))
         want = sum(len(r) for r in layout)
         # One row of items: split at the empty columns between them.
-        boxes = columns(img) if len(layout) == 1 else blobs(img)
+        boxes = columns(img) if len(layout) == 1 else []
+        if len(boxes) != want:
+            boxes = blobs(img)
         if len(boxes) != want:
             sys.exit(f"{sheet}: found {len(boxes)} items, expected {want}")
         # Rows from top to bottom, then left to right within a row.
@@ -104,7 +157,10 @@ def cut_sheets():
             row = sorted(boxes[start : start + len(names)], key=lambda b: b[0])
             start += len(names)
             for box, name in zip(row, names):
-                piece = img.crop(box)
+                piece = img.crop(box[:4])
+                if len(box) > 4:
+                    own = box[4].crop(box[:4])
+                    piece.putalpha(Image.composite(piece.getchannel("A"), own, own))
                 # Trim to the visible part, ignoring the faintest haze.
                 piece = piece.crop(piece.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox())
                 piece.save(SRC / f"{name}.png")
@@ -116,7 +172,7 @@ def main():
     cut_sheets()
     made = []
     for path in sorted(SRC.glob("*.png")):
-        if not (path.stem.startswith(("bg-", "hero-", "pool-", "logo", "tile-", "wall", "door", "coin", "grave", "crack", "heart", "skull", "torch", "button", "tablet"))):
+        if not (path.stem.startswith(("bg-", "hero-", "pool-", "logo", "tile-", "wall", "door", "coin", "grave", "crack", "heart", "skull", "torch", "button", "tablet", "happy-", "sad-"))):
             continue
         w, h, alpha = size_for(path.stem)
         img = Image.open(path)

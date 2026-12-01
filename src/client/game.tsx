@@ -6,7 +6,7 @@ import type { Element, Hero, MoveEvent, RunView, TrapKind, Twist } from '../shar
 import { ELEMENTS, HEROES, heroName, kindOf, POOL_COST, TWISTS, WEEK } from '../shared/game';
 import type { DailyState } from '../shared/api';
 import { Board } from './Board';
-import { Coin, Door, Heart, Hero as HeroArt, Pool, Skull, Torch } from './art';
+import { Coin, Door, Heart, Hero as HeroArt, HeroPose, Pool, Skull, Torch } from './art';
 import { useRoom } from './useRoom';
 
 const HIT: Record<TrapKind, string> = {
@@ -138,16 +138,20 @@ const PourPicker = ({
 type ResultsProps = {
   daily: DailyState;
   run: RunView;
+  hero: Hero;
   onShare: () => void;
 };
 
-const Results = ({ daily, run, onShare }: ResultsProps) => {
+const Results = ({ daily, run, hero, onShare }: ResultsProps) => {
   const [confirming, setConfirming] = useState(false);
   const { stats, trappers, richest, deaths } = daily;
   const worst = deaths[0];
   return (
     <div className="results">
-      <h2>{run.escaped ? 'You escaped' : 'The room got you'}</h2>
+      <div className="verdict">
+        <HeroPose hero={hero} mood={run.escaped ? 'happy' : 'sad'} />
+        <h2>{run.escaped ? 'You escaped' : 'The room got you'}</h2>
+      </div>
       {worst && (
         <p className="hint">
           The skulls on the board show where everyone died today. Deadliest tile: row{' '}
@@ -326,7 +330,7 @@ const Game = () => {
       )}
 
       {!isPractice && run?.phase === 'done' && (
-        <Results daily={daily} run={run} onShare={() => void room.share()} />
+        <Results daily={daily} run={run} hero={hero} onShare={() => void room.share()} />
       )}
 
       {picking ? (
