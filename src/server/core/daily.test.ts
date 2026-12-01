@@ -236,6 +236,13 @@ void test('escape, set a trap, catch the next player and share once', async () =
 
   state = await getState(store, NOW, ada);
   assert.equal(state.fallen[spot], 'bob');
+
+  // Someone still walking only learns the names on graves in their own copy.
+  const cy = { id: 't2_cy', name: 'cy' };
+  const walking = await getState(store, NOW, cy);
+  const mine = new Set(walking.run!.graves.map((g) => g.tile));
+  assert.ok(Object.keys(walking.fallen).every((t) => mine.has(Number(t))));
+  assert.deepEqual((await getState(store, NOW, null, { peek: true })).fallen, {});
   assert.equal(state.totalCaught, 1);
   assert.deepEqual(state.trappers, [{ name: 'ada', caught: 1 }]);
 

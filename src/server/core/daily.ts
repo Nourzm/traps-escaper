@@ -242,10 +242,15 @@ export async function getState(
     : peek
       ? await loadRun(store, room, player.id)
       : await openRun(store, room, player);
+  // Every death tile is a known trap, so until you're out of the room you
+  // only get the names on the graves already in your copy.
+  const shown = run?.phase === 'walk' ? new Set(run.revealed) : null;
   const fallen: Record<number, string> = {};
-  for (const { member } of await store.zTop(keys.graves(room), 50)) {
-    const [tile, name] = member.split('|');
-    fallen[Number(tile)] ??= name!;
+  if (run) {
+    for (const { member } of await store.zTop(keys.graves(room), 50)) {
+      const [tile, name] = member.split('|');
+      if (!shown || shown.has(Number(tile))) fallen[Number(tile)] ??= name!;
+    }
   }
   const [stats, kills, richest, totalCaught, streak, shared, hero] = await Promise.all([
     store.hGetAll(keys.stats(room)),
