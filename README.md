@@ -45,7 +45,7 @@ No account needed to try it: **Practice room** lets you play any day's room anyt
   the people before you.
 - **Credit for catches.** When you die on a player's trap, the game names them ("SNAP! u/name's
   trap"). Their catch count goes up, and the deadliest trappers are listed each day.
-- **Flair.** Your user flair shows your streak and catches, e.g. `🔥 3 day streak · 🪤 7 caught`.
+- **Flair.** Your user flair shows your streak and catches, e.g. `3 day streak · 7 caught`.
 - **Comments.** After your run you can post your result as a comment. The game shows you the exact
   text first, and it's once per room.
 - **Daily.** One shared room per day, same house traps for everyone, a streak for coming back.

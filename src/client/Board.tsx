@@ -51,7 +51,7 @@ export const Board = ({ run, avatars, fallen, username, onTile }: Props) => {
           art = <Wall />;
           what = 'wall';
         } else if (yours) {
-          art = <Spikes color="#c9a2ff" />;
+          art = <Spikes mine />;
           what = 'your trap';
         } else if (tile === run.pos && run.phase === 'walk') {
           art = avatar ? <img src={avatar} alt="" /> : <Explorer />;

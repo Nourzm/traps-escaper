@@ -6,7 +6,7 @@ import type { MoveEvent, RunView, Twist } from '../shared/game';
 import { TWISTS, WEEK } from '../shared/game';
 import type { DailyState } from '../shared/api';
 import { Board } from './Board';
-import { Coin, Heart } from './art';
+import { Coin, Door, Heart, Skull, Torch } from './art';
 import { useRoom } from './useRoom';
 
 function message(run: RunView, event: MoveEvent | null): string {
@@ -52,17 +52,22 @@ const Results = ({ daily, run, onShare }: ResultsProps) => {
   const { stats, trappers, richest } = daily;
   return (
     <div className="results">
+      <h2>{run.escaped ? 'You escaped' : 'The room got you'}</h2>
       <div className="stats">
         <span>
+          <Door />
           <b>{stats.escaped}</b> escaped
         </span>
         <span>
+          <Skull />
           <b>{stats.died}</b> died
         </span>
         <span>
+          <Coin />
           <b>{run.escaped ? run.carried : 0}</b> your gold
         </span>
         <span>
+          <Torch />
           <b>{daily.streak}</b> day streak
         </span>
       </div>

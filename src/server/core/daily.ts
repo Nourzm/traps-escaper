@@ -188,7 +188,7 @@ async function recordFinish(store: Store, room: number, id: string) {
 export function shareText(room: number, run: Run): string | null {
   if (run.phase !== 'done') return null;
   const max = run.layout.lives;
-  const hearts = '♥'.repeat(run.lives) + '♡'.repeat(max - run.lives);
+  const hearts = `Hearts left: ${run.lives}/${max}.`;
   const title = `Room #${room} (${TWISTS[run.layout.twist].name})`;
   if (!run.escaped) return `${title}: the room got me. ${hearts}`;
   const coins = gold(run);

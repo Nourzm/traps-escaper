@@ -49,7 +49,7 @@ async function updateFlair(player: Player) {
     await reddit.setUserFlair({
       subredditName,
       username: player.name,
-      text: `🔥 ${state.streak} day streak · 🪤 ${state.totalCaught} caught`,
+      text: `${state.streak} day streak · ${state.totalCaught} caught`,
     });
   } catch (error) {
     console.warn(`Could not set flair: ${error}`);

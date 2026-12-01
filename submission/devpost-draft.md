@@ -50,7 +50,7 @@ What makes it a Reddit game:
 - **Graves with snoovatars** mark where earlier players died.
 - **"SNAP! u/name's trap"**: dying names the trapper, whose catch count goes up. The results card
   lists the deadliest trappers of the day.
-- **User flair** shows your streak and catches: `🔥 3 day streak · 🪤 7 caught`.
+- **User flair** shows your streak and catches: `3 day streak · 7 caught`.
 - **One-tap result comment** (you see the exact text first, and it's once per room) brings the discussion into the
   comments.
 - A **practice room** for anyone who wants another go or isn't logged in.
