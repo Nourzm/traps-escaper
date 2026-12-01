@@ -23,9 +23,9 @@ async function stateFor(
   peek = false
 ): Promise<DailyState> {
   const state = await getState(store, Date.now(), player, { peek });
-  const names = new Set<string>(
-    state.run?.graves.flatMap((g) => state.fallen[g.tile] ?? [])
-  );
+  const names = new Set<string>();
+  // Faces on the three deadliest tiles of the death map.
+  state.deaths.slice(0, 3).forEach((d) => d.names[0] && names.add(d.names[0]));
   state.run?.traps?.forEach((t) => t.owner && names.add(t.owner));
   if (player) names.add(player.name);
   await Promise.all(

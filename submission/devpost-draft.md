@@ -53,7 +53,7 @@ and the game never seals the path or gives you your own trap. So the room really
 by the community, and it's always solvable.
 
 What makes it a Reddit game:
-- **Graves with snoovatars** mark where earlier players died.
+- **A death map** after your run: a skull, a count and a snoovatar on every tile where someone died today.
 - **"SNAP! u/name's trap"**: dying names the trapper, whose catch count goes up. The results card
   lists the deadliest trappers of the day.
 - **User flair** shows your streak and catches: `3 day streak · 7 caught`.
@@ -72,7 +72,7 @@ scheduler for the daily post.
   the client (practice room), with unit tests covering a year of generated rooms.
 - The server never sends hidden trap positions while you're playing. The client only learns whether a tile
   has a trap beside it, so the answers can't be read from the network.
-- Redis: hashes for traps and stats, sorted sets for graves and the deadliest trappers. Each day's
+- Redis: hashes for traps and stats, sorted sets for deaths and the deadliest trappers. Each day's
   data is kept for 14 days.
 - All art is inline SVG, built for the post's viewport, with reduced-motion support.
 

@@ -19,13 +19,14 @@ import {
   type TrapKind,
   type Twist,
 } from '../../shared/game';
-import type { DailyState } from '../../shared/api';
+import type { DailyState, Death } from '../../shared/api';
 import type { Store } from './store';
 
 const DAY_MS = 86_400_000;
 const FIRST_DAY = Math.floor(Date.UTC(2026, 10, 28) / DAY_MS);
 const KEEP_SECONDS = 14 * 24 * 60 * 60;
-const GRAVES_SHOWN = 2;
+/** How many recent deaths the death map counts. */
+const DEATHS_COUNTED = 1000;
 
 export type Player = { id: string; name: string };
 
@@ -187,15 +188,9 @@ async function openRun(
       await store.hIncrBy(keys.served(c.room), c.id, 1);
     }
   }
-  const recent = await store.zTop(keys.graves(room), 20);
-  const graves = [
-    ...new Set(recent.map((g) => Number(g.member.split('|')[0]))),
-  ]
-    .filter((tile) => traps.some((t) => t.tile === tile))
-    .slice(0, GRAVES_SHOWN);
-
+  // Others' deaths stay hidden until you're out: the glow is the only hint.
   const hero = await heroOf(store, player.id);
-  const run = newRun(layout, traps, graves, hero?.element);
+  const run = newRun(layout, traps, [], hero?.element);
   await saveRun(store, room, player.id, run);
   return run;
 }
@@ -242,16 +237,18 @@ export async function getState(
     : peek
       ? await loadRun(store, room, player.id)
       : await openRun(store, room, player);
-  // Every death tile is a known trap, so until you're out of the room you
-  // only get the names on the graves already in your copy.
-  const shown = run?.phase === 'walk' ? new Set(run.revealed) : null;
-  const fallen: Record<number, string> = {};
-  if (run) {
-    for (const { member } of await store.zTop(keys.graves(room), 50)) {
+  // Every death tile is a trap, so the death map waits until you're out.
+  const byTile = new Map<number, Death>();
+  if (run && run.phase !== 'walk') {
+    for (const { member } of await store.zTop(keys.graves(room), DEATHS_COUNTED)) {
       const [tile, name] = member.split('|');
-      if (!shown || shown.has(Number(tile))) fallen[Number(tile)] ??= name!;
+      const death = byTile.get(Number(tile)) ?? { tile: Number(tile), count: 0, names: [] };
+      death.count++;
+      if (death.names.length < 3) death.names.push(name!);
+      byTile.set(death.tile, death);
     }
   }
+  const deaths = [...byTile.values()].sort((a, b) => b.count - a.count);
   const [stats, kills, richest, totalCaught, streak, shared, hero] = await Promise.all([
     store.hGetAll(keys.stats(room)),
     store.zTop(keys.kills(room), 5),
@@ -268,7 +265,7 @@ export async function getState(
     username: player?.name ?? null,
     hero,
     run: run ? toView(run) : null,
-    fallen,
+    deaths,
     avatars: {},
     stats: {
       players: Number(stats.players ?? 0),

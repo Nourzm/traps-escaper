@@ -57,8 +57,8 @@ function message(run: RunView, event: MoveEvent | null, hero: Hero): string {
     return `${wade}${coin}${near}`;
   }
   const safe = SAFE[run.element];
-  return run.graves.length
-    ? `Graves mark where others fell. ${capital(safe)} can't hurt you. Reach the door.`
+  return run.moves > 0
+    ? `${capital(safe)} can't hurt you. Reach the door.`
     : `You are ${heroName(hero)} of ${word}: ${safe} can't hurt you, every other pool can. An orange glow means a pool is beside that tile.`;
 }
 
@@ -143,10 +143,18 @@ type ResultsProps = {
 
 const Results = ({ daily, run, onShare }: ResultsProps) => {
   const [confirming, setConfirming] = useState(false);
-  const { stats, trappers, richest } = daily;
+  const { stats, trappers, richest, deaths } = daily;
+  const worst = deaths[0];
   return (
     <div className="results">
       <h2>{run.escaped ? 'You escaped' : 'The room got you'}</h2>
+      {worst && (
+        <p className="hint">
+          The skulls on the board show where everyone died today. Deadliest tile: row{' '}
+          {Math.floor(worst.tile / run.width) + 1}, column {(worst.tile % run.width) + 1},{' '}
+          {worst.count === 1 ? '1 death' : `${worst.count} deaths`}.
+        </p>
+      )}
       <div className="stats">
         <span>
           <Door />
@@ -307,7 +315,7 @@ const Game = () => {
             run={run}
             hero={hero}
             avatars={daily.avatars}
-            fallen={isPractice ? {} : daily.fallen}
+            deaths={isPractice ? [] : daily.deaths}
             onTile={(tile) => room.tap(tile, run.pourable.includes(pour) ? pour : 'tar')}
           />
         </>

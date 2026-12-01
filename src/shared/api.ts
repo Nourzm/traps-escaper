@@ -2,6 +2,9 @@ import type { Hero, MoveEvent, RunView, Twist } from './game';
 
 export type Trapper = { name: string; caught: number };
 
+/** One tile of the death map: how many fell there and the first few names. */
+export type Death = { tile: number; count: number; names: string[] };
+
 export type DailyState = {
   room: number;
   twist: Twist;
@@ -10,9 +13,9 @@ export type DailyState = {
   /** The character the player picked; null until they pick one. */
   hero: Hero | null;
   run: RunView | null;
-  /** Who last fell on each trapped tile today. */
-  fallen: Record<number, string>;
-  /** Snoovatar URLs for names that appear on graves, plus the player. */
+  /** Where people died today, deadliest first. Empty until you're out of the room. */
+  deaths: Death[];
+  /** Snoovatar URLs for trap owners shown on the board, plus the player. */
   avatars: Record<string, string>;
   stats: { players: number; escaped: number; died: number };
   streak: number;

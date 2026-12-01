@@ -63,8 +63,8 @@ No account needed to try it: **Practice room** lets you play any day's room anyt
 - **Players are the level designers.** Each room is 5 house traps plus up to 4 traps from real
   players: today's, topped up with yesterday's. The least-used traps are dealt first, so every
   trap gets its turn.
-- **Graves.** Where others died, a grave with their snoovatar marks the spot, so you learn from
-  the people before you.
+- **Death map.** Inside the room the glow is your only hint. Once you're out, the board shows a
+  skull and a count on every tile where someone died today, with the face of who fell there.
 - **Credit for catches.** When you die on a player's trap, the game names them ("SNAP! u/name's
   trap"). Their catch count goes up, and the deadliest trappers are listed each day.
 - **Flair.** Your user flair shows your streak and catches, e.g. `3 day streak · 7 caught`.
@@ -89,12 +89,12 @@ Hono server.
 | Path | What's there |
 | --- | --- |
 | `src/shared/game.ts` | Pure rules: room generation, moves, glow, placing traps |
-| `src/server/core/daily.ts` | The daily room: dealing traps, graves, stats, streaks, catches |
+| `src/server/core/daily.ts` | The daily room: dealing traps, the death map, stats, streaks, catches |
 | `src/server/routes/api.ts` | `/api/state`, `/api/move`, `/api/place`, `/api/share`; flair and comments |
 | `src/server/routes/scheduler.ts` | Daily job that posts the new room |
 | `src/client/` | Feed card (`splash.tsx`) and game (`game.tsx`, `Board.tsx`) |
 
-Data lives in Redis per installation: runs, traps, graves (sorted sets) and stats (hashes).
+Data lives in Redis per installation: runs, traps, deaths (sorted sets) and stats (hashes).
 Each day's data is kept for 14 days.
 
 ## Develop

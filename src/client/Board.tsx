@@ -1,15 +1,18 @@
+import type { Death } from '../shared/api';
 import { kindOf, tileCount, type Hero as HeroType, type RunView } from '../shared/game';
-import { Coin, Crack, Door, Grave, Hero, Pool, Wall } from './art';
+import { Coin, Crack, Door, Grave, Hero, Pool, Skull, Wall } from './art';
 
 type Props = {
   run: RunView;
   hero: HeroType;
   avatars: Record<string, string>;
-  fallen: Record<number, string>;
+  /** Today's death map; only sent once the player is out of the room. */
+  deaths: Death[];
   onTile: (tile: number) => void;
 };
 
-export const Board = ({ run, hero, avatars, fallen, onTile }: Props) => {
+export const Board = ({ run, hero, avatars, deaths, onTile }: Props) => {
+  const died = new Map(deaths.map((d) => [d.tile, d]));
   const seen = new Map(run.seen.map((s) => [s.tile, s.draft]));
   const graves = new Map(run.graves.map((g) => [g.tile, g]));
   const waded = new Map(run.waded.map((t) => [t.tile, t]));
@@ -45,8 +48,10 @@ export const Board = ({ run, hero, avatars, fallen, onTile }: Props) => {
         if (trap) classes.push(`pool-${kindOf(trap)}`);
         if (dark && !lit.has(tile)) classes.push('unlit');
 
-        // A grave wears the face of who fell; a bare trap, of who set it.
-        const face = grave ? fallen[tile] : trap?.owner;
+        const death = died.get(tile);
+        if (death) classes.push('deadly');
+        // A trap wears the face of who set it; a death spot, of who fell there.
+        const face = trap?.owner ?? death?.names[0];
         let art = null;
         let what = 'unexplored';
         if (wall) {
@@ -69,7 +74,7 @@ export const Board = ({ run, hero, avatars, fallen, onTile }: Props) => {
           what = trap ? `you, wading through ${kindOf(trap)}` : 'you';
         } else if (grave) {
           art = <Grave />;
-          what = `a grave in ${kindOf(grave)}`;
+          what = `where you fell, ${kindOf(grave)}`;
         } else if (trap) {
           art = door ? (
             <>
@@ -106,9 +111,17 @@ export const Board = ({ run, hero, avatars, fallen, onTile }: Props) => {
             className={classes.join(' ')}
             disabled={!reachable && !free}
             onClick={() => onTile(tile)}
-            aria-label={`${label(tile)}: ${what}`}
+            aria-label={`${label(tile)}: ${what}${
+              death ? `, ${death.count} died here` : ''
+            }`}
           >
             {art}
+            {death && (
+              <span className="deaths" title={death.names.map((n) => `u/${n}`).join(', ')}>
+                <Skull />
+                {death.count}
+              </span>
+            )}
             {face && avatars[face] && (
               <img className="owner" src={avatars[face]} alt={`u/${face}`} />
             )}

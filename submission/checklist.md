@@ -8,13 +8,13 @@ Deadline: **Tue Dec 8, 2026, 6:00 pm PST = Wed Dec 9, 03:00 Algiers.** Target: D
 - [x] README.md describes the game and how to play
 
 ## Still to do on Reddit
-- [ ] Play a full run on Reddit and check: snoovatars on graves, flair after finishing, comment
+- [ ] Play a full run on Reddit and check: snoovatars on the death map, flair after finishing, comment
       posts, the feed card's stats
 - [ ] Next day: confirm the scheduler posted a new room at 00:05 UTC
 - [ ] Make the test subreddit **public** (under 200 members), or install **devvit-dev-bot** on it so
       admins can join. Mod tools → Settings → privacy
 - [ ] Pin a demo post with the game in the subreddit
-- [ ] Have 1–2 friends play, so judges see player traps and graves (no fake players)
+- [ ] Have 1–2 friends play, so judges see player traps and the death map (no fake players)
 
 ## Still to do elsewhere
 - [ ] GitHub repo public (Claude can push it once you say yes)
