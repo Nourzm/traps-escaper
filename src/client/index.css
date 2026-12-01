@@ -19,6 +19,8 @@
   --blood: #ff7a7e;
   --display: 'Cinzel', Georgia, serif;
   --text: 'Alegreya', Georgia, 'Times New Roman', serif;
+  --tile-a: #4b4138;
+  --tile-b: #2e2721;
 
   /* The board fits both the width and the height of the frame. */
   --board: min(calc(100vw - 32px), calc((100dvh - 215px) * 5 / 7), 360px);
@@ -53,6 +55,71 @@ main.wide {
   --board: min(calc(100vw - 32px), calc((100dvh - 215px) * 7 / 9), 400px);
 }
 
+/* ---------- Rooms: each weekday has its own place ---------- */
+
+main[data-twist] {
+  background:
+    var(--scene, none),
+    radial-gradient(ellipse at 50% -10%, var(--glow, rgba(255, 159, 28, 0.18)), transparent 60%);
+}
+
+/* Monday: a cold crypt. */
+main[data-twist='dark'] {
+  --glow: rgba(90, 120, 200, 0.18);
+  --tile-a: #3a3b44;
+  --tile-b: #22232a;
+}
+
+/* Tuesday: the treasury. */
+main[data-twist='gold'] {
+  --glow: rgba(255, 196, 70, 0.28);
+  --tile-a: #54452f;
+  --tile-b: #33291b;
+  --scene: repeating-linear-gradient(90deg, rgba(255, 209, 102, 0.035) 0 22px, transparent 22px 70px);
+}
+
+/* Wednesday: an overgrown forest maze. */
+main[data-twist='walls'] {
+  --glow: rgba(120, 190, 90, 0.2);
+  --tile-a: #3f4634;
+  --tile-b: #262c1f;
+  --scene:
+    radial-gradient(circle at 8% 30%, rgba(90, 150, 60, 0.16), transparent 22%),
+    radial-gradient(circle at 92% 55%, rgba(90, 150, 60, 0.14), transparent 24%),
+    radial-gradient(circle at 15% 85%, rgba(60, 120, 50, 0.14), transparent 20%);
+}
+
+/* Thursday: the temple of two gates. */
+main[data-twist='doors'] {
+  --glow: rgba(230, 200, 150, 0.2);
+  --tile-a: #5a4f40;
+  --tile-b: #372f25;
+  --scene: repeating-linear-gradient(90deg, rgba(240, 220, 180, 0.04) 0 26px, transparent 26px 84px);
+}
+
+/* Friday: a crumbling volcano vault. */
+main[data-twist='collapse'] {
+  --glow: rgba(255, 90, 30, 0.12);
+  --tile-a: #4a3530;
+  --tile-b: #2b1d1a;
+  --scene: radial-gradient(ellipse at 50% 110%, rgba(255, 80, 20, 0.28), transparent 55%);
+}
+
+/* Saturday: the great marble hall. */
+main[data-twist='big'] {
+  --glow: rgba(235, 230, 220, 0.16);
+  --tile-a: #55514b;
+  --tile-b: #36332f;
+  --scene: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0 30px, transparent 30px 96px);
+}
+
+/* Sunday: the hall of trappers. */
+main[data-twist='boss'] {
+  --glow: rgba(170, 120, 255, 0.22);
+  --tile-a: #463a4f;
+  --tile-b: #2a2231;
+}
+
 /* ---------- Header ---------- */
 
 header {
@@ -63,10 +130,25 @@ header {
 }
 
 .title {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   min-width: 0;
+  margin-left: 6px;
+}
+
+button.me:not(.tile) {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  padding: 2px;
+  border-radius: 50%;
+}
+
+button.me svg {
+  width: 100%;
+  height: 100%;
 }
 
 h1,
@@ -190,7 +272,7 @@ main.wide .hearts {
   background:
     radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.07), transparent 45%),
     radial-gradient(circle at 75% 80%, rgba(0, 0, 0, 0.25), transparent 50%),
-    linear-gradient(155deg, #4b4138, #2e2721);
+    linear-gradient(155deg, var(--tile-a), var(--tile-b));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
     inset 0 -2px 0 rgba(0, 0, 0, 0.35),
@@ -299,6 +381,153 @@ main.wide .hearts {
 button:focus-visible {
   outline: 3px solid var(--parchment);
   outline-offset: 2px;
+}
+
+.tile .under {
+  position: absolute;
+  inset: 30% 4% -4%;
+}
+
+.tile .under + svg {
+  position: relative;
+  transform: translateY(-10%) scale(0.85);
+}
+
+/* Pools tint the stone they sit on. */
+.tile.pool-poison.grave,
+.tile.pool-poison.seen {
+  background: linear-gradient(155deg, #34482c, #1e2b19);
+}
+
+.tile.pool-lava.seen {
+  background: linear-gradient(155deg, #6a3a22, #3a1d12);
+}
+
+.tile.pool-water.seen {
+  background: linear-gradient(155deg, #2e4a6a, #182c44);
+}
+
+.tile.pool-lava.grave {
+  background: linear-gradient(155deg, #5a2a1c, #331610);
+}
+
+.tile.pool-water.grave {
+  background: linear-gradient(155deg, #23395a, #142238);
+}
+
+/* ---------- Choosing a character and a pool ---------- */
+
+.heroes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: auto 0;
+}
+
+.heroes .side {
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid #4a3e33;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.heroes .side.pyr {
+  box-shadow: inset 0 0 30px rgba(255, 110, 30, 0.18);
+}
+
+.heroes .side.hydor {
+  box-shadow: inset 0 0 30px rgba(60, 170, 255, 0.18);
+}
+
+h3 {
+  margin: 0 0 6px;
+  font-family: var(--display);
+  font-size: 18px;
+  letter-spacing: 0.08em;
+}
+
+.side.pyr h3 {
+  color: #ffb066;
+}
+
+.side.hydor h3 {
+  color: #8fd3ff;
+}
+
+h3 small {
+  font-family: var(--text);
+  font-size: 13px;
+  font-style: italic;
+  letter-spacing: 0;
+  color: var(--stone-400);
+}
+
+.heroes .side > div {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+button.hero:not(.tile) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 112px;
+  padding: 8px 6px;
+}
+
+button.hero svg {
+  width: 80px;
+  height: 80px;
+}
+
+button.hero.picked,
+button.pour.picked {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px var(--gold), 0 0 16px rgba(255, 209, 102, 0.35);
+}
+
+.pours {
+  width: var(--board);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+button.pour:not(.tile) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  font-family: var(--text);
+  font-weight: 400;
+  font-size: 11px;
+  letter-spacing: 0;
+  text-align: left;
+  line-height: 1.15;
+}
+
+button.pour svg {
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+
+button.pour b {
+  display: block;
+  font-family: var(--display);
+  font-size: 12px;
+}
+
+button.pour em {
+  display: block;
+  color: var(--gold);
+}
+
+button.pour:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* ---------- Buttons ---------- */
@@ -439,9 +668,9 @@ blockquote {
 }
 
 .crest > svg {
-  width: 46px;
-  height: 46px;
-  margin-bottom: 22px;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 6px;
 }
 
 .crest > svg .flame {

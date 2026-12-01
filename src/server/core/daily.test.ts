@@ -10,6 +10,7 @@ import {
   neighbors,
   newRun,
   pathExists,
+  placeTrap,
   tileCount,
   toView,
   WEEK,
@@ -25,6 +26,7 @@ import {
   place,
   roomNumber,
   roomOf,
+  setHero,
   twistFor,
 } from './daily';
 import { memoryStore } from './memory-store';
@@ -276,6 +278,62 @@ void test('streak grows on consecutive days and resets after a gap', async () =>
   assert.equal((await getState(store, NOW + 4 * DAY, ada)).streak, 0);
   await escape(store, ada, NOW + 4 * DAY);
   assert.equal((await getState(store, NOW + 4 * DAY, ada)).streak, 1);
+});
+
+void test('lava only catches Hydor, water only Pyr, tar and poison catch both', () => {
+  const pool = (kind: Trap['kind']): Trap[] => [{ tile: 27, owner: 'x', kind }];
+  const step = (kind: Trap['kind'], element: 'pyr' | 'hydor') =>
+    applyMove(newRun(plain(), pool(kind), [], element), 27).event.kind;
+  assert.equal(step('lava', 'pyr'), 'wade');
+  assert.equal(step('lava', 'hydor'), 'hit');
+  assert.equal(step('water', 'hydor'), 'wade');
+  assert.equal(step('water', 'pyr'), 'hit');
+  for (const kind of ['tar', 'poison'] as const) {
+    assert.equal(step(kind, 'pyr'), 'hit');
+    assert.equal(step(kind, 'hydor'), 'hit');
+  }
+  // A grave on a pool you can wade through doesn't block you.
+  const grave = newRun(plain(), pool('lava'), [27], 'pyr');
+  assert.ok(toView(grave).options.includes(27));
+  assert.ok(!toView(newRun(plain(), pool('lava'), [27], 'hydor')).options.includes(27));
+});
+
+void test('rooms deal lava and water in balance', () => {
+  const lava = [15, 16, 17].map((tile) => ({ tile, owner: 'x', kind: 'lava' as const }));
+  const water = [{ tile: 5, owner: 'y', kind: 'water' as const }];
+  const room = buildRoom(plain(), [], [...water, ...lava]);
+  const count = (kind: string) => room.filter((t) => t.kind === kind).length;
+  assert.equal(count('water'), 1);
+  assert.equal(count('lava'), 2, 'never more than one ahead');
+});
+
+void test('lava and water cost gold carried out; tar is free', () => {
+  const layout = { ...plain(), coins: [27, 22, 17] };
+  let run = newRun(layout, []);
+  for (const tile of [27, 22, 17, 12, 7, 2]) run = applyMove(run, tile).run;
+  assert.equal(gold(run), 3);
+  assert.deepEqual(toView(run).pourable, ['tar', 'lava', 'water']);
+  assert.equal(placeTrap(run, 15, 'lava').pour, 'lava');
+
+  let poor = newRun(plain(), []);
+  for (const tile of [27, 22, 17, 12, 7, 2]) poor = applyMove(poor, tile).run;
+  assert.equal(placeTrap(poor, 15, 'water'), poor, 'not enough gold');
+  assert.equal(placeTrap(poor, 15).pour, 'tar');
+});
+
+void test('picking a character sets the element and names you in the comment', async () => {
+  const store = memoryStore();
+  await getState(store, NOW, ada);
+  await setHero(store, NOW, ada, { element: 'hydor', look: 'girl' });
+  assert.equal((await runOf(store, ada.id)).element, 'hydor');
+  const state = await getState(store, NOW, ada);
+  assert.deepEqual(state.hero, { element: 'hydor', look: 'girl' });
+  assert.equal(state.run?.element, 'hydor');
+  await escape(store, ada);
+  await setHero(store, NOW, ada, { element: 'pyr', look: 'boy' });
+  assert.equal((await runOf(store, ada.id)).element, 'hydor', 'no switching mid-run');
+  await place(store, NOW, ada, 15);
+  assert.match((await claimShare(store, NOW, ada))!, /as Pyros/);
 });
 
 void test('peeking from the feed deals no room', async () => {

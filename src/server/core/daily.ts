@@ -1,7 +1,9 @@
 import {
   applyMove,
   buildRoom,
+  ELEMENTS,
   gold,
+  heroName,
   makeRoom,
   moveTile,
   newRun,
@@ -9,10 +11,12 @@ import {
   toView,
   TWISTS,
   WEEK,
+  type Hero,
   type Layout,
   type MoveEvent,
   type Run,
   type Trap,
+  type TrapKind,
   type Twist,
 } from '../../shared/game';
 import type { DailyState } from '../../shared/api';
@@ -59,7 +63,33 @@ async function loadRun(
   if (!raw) return null;
   const run = JSON.parse(raw) as Partial<Run>;
   // Runs saved before rooms had layouts are dropped and dealt again.
-  return run.layout ? (run as Run) : null;
+  if (!run.layout) return null;
+  // Runs saved before elements existed are fire runs with nothing waded.
+  return { element: 'pyr', waded: [], pour: null, ...run } as Run;
+}
+
+/** The character a player picked, if they have picked one. */
+export async function heroOf(store: Store, id: string): Promise<Hero | null> {
+  const user = await store.hGetAll(keys.user(id));
+  const element = ELEMENTS.find((e) => e === user.element);
+  const look = user.look === 'girl' || user.look === 'boy' ? user.look : null;
+  return element && look ? { element, look } : null;
+}
+
+/** Saves the player's character. Today's run follows it until the first step. */
+export async function setHero(
+  store: Store,
+  now: number,
+  player: Player,
+  hero: Hero
+): Promise<void> {
+  await store.hSet(keys.user(player.id), 'element', hero.element);
+  await store.hSet(keys.user(player.id), 'look', hero.look);
+  const room = roomNumber(now);
+  const run = await loadRun(store, room, player.id);
+  if (run && run.moves === 0) {
+    await saveRun(store, room, player.id, { ...run, element: hero.element });
+  }
 }
 
 async function saveRun(store: Store, room: number, id: string, run: Run) {
@@ -164,7 +194,8 @@ async function openRun(
     .filter((tile) => traps.some((t) => t.tile === tile))
     .slice(0, GRAVES_SHOWN);
 
-  const run = newRun(layout, traps, graves);
+  const hero = await heroOf(store, player.id);
+  const run = newRun(layout, traps, graves, hero?.element);
   await saveRun(store, room, player.id, run);
   return run;
 }
@@ -185,11 +216,12 @@ async function recordFinish(store: Store, room: number, id: string) {
   await store.hSet(keys.user(id), 'lastRoom', String(room));
 }
 
-export function shareText(room: number, run: Run): string | null {
+export function shareText(room: number, run: Run, hero: Hero | null = null): string | null {
   if (run.phase !== 'done') return null;
   const max = run.layout.lives;
   const hearts = `Hearts left: ${run.lives}/${max}.`;
-  const title = `Room #${room} (${TWISTS[run.layout.twist].name})`;
+  const as = hero ? ` as ${heroName(hero)}` : '';
+  const title = `Room #${room} (${TWISTS[run.layout.twist].name})${as}`;
   if (!run.escaped) return `${title}: the room got me. ${hearts}`;
   const coins = gold(run);
   const haul = coins ? ` with ${coins} gold` : '';
@@ -215,19 +247,21 @@ export async function getState(
     const [tile, name] = member.split('|');
     fallen[Number(tile)] ??= name!;
   }
-  const [stats, kills, richest, totalCaught, streak, shared] = await Promise.all([
+  const [stats, kills, richest, totalCaught, streak, shared, hero] = await Promise.all([
     store.hGetAll(keys.stats(room)),
     store.zTop(keys.kills(room), 5),
     store.zTop(keys.gold(room), 3),
     player ? store.hGet(keys.caught, player.name) : undefined,
     player ? streakFor(store, room, player.id) : 0,
     player ? store.hGet(keys.shared(room), player.id) : undefined,
+    player ? heroOf(store, player.id) : null,
   ]);
   return {
     room,
     twist: twistFor(room),
     loggedIn: player !== null,
     username: player?.name ?? null,
+    hero,
     run: run ? toView(run) : null,
     fallen,
     avatars: {},
@@ -241,7 +275,7 @@ export async function getState(
     trappers: kills.map((k) => ({ name: k.member, caught: k.score })),
     richest: richest.map((r) => ({ name: r.member, gold: r.score })),
     shared: shared !== undefined,
-    shareText: run ? shareText(room, run) : null,
+    shareText: run ? shareText(room, run, hero) : null,
   };
 }
 
@@ -287,18 +321,16 @@ export async function place(
   store: Store,
   now: number,
   player: Player,
-  tile: number
+  tile: number,
+  kind: TrapKind = 'tar'
 ): Promise<boolean> {
   const room = roomNumber(now);
   const before = await openRun(store, room, player);
-  const run = placeTrap(before, tile);
+  const run = placeTrap(before, tile, kind);
   if (run === before) return false;
   await saveRun(store, room, player.id, run);
-  await store.hSet(
-    keys.traps(room),
-    player.id,
-    JSON.stringify({ tile, owner: player.name })
-  );
+  const trap: Trap = { tile, owner: player.name, kind };
+  await store.hSet(keys.traps(room), player.id, JSON.stringify(trap));
   await store.expire(keys.traps(room), KEEP_SECONDS);
   await store.expire(keys.served(room), KEEP_SECONDS);
   return true;
@@ -312,7 +344,7 @@ export async function claimShare(
 ): Promise<string | null> {
   const room = roomNumber(now);
   const run = await loadRun(store, room, player.id);
-  const text = run ? shareText(room, run) : null;
+  const text = run ? shareText(room, run, await heroOf(store, player.id)) : null;
   if (!text) return null;
   const first = await store.hSetNX(keys.shared(room), player.id, '1');
   await store.expire(keys.shared(room), KEEP_SECONDS);

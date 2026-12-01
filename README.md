@@ -6,15 +6,37 @@ Every day at 00:00 UTC a new room opens: a 5 × 7 grid with you at the bottom an
 Some tiles hide traps. A few were set by the house; the rest were set by **other redditors who
 escaped before you**. Get out alive, and you hide your own trap for everyone who comes after.
 
+## Pyr or Hydor
+
+The first time you play, pick your element and your look:
+
+| | Girl | Boy |
+| --- | --- | --- |
+| **Pyr** (Greek for fire) | Pyra | Pyros |
+| **Hydor** (Greek for water) | Hydora | Hydoros |
+
+Every trap is a pool:
+
+| Pool | Poured by | Catches |
+| --- | --- | --- |
+| Poison (green) | the house | everyone |
+| Tar (black) | players, free | everyone |
+| Lava | players who carried 3+ gold out | Hydor only (Pyr wade through) |
+| Water | players who carried 3+ gold out | Pyr only (Hydor wade through) |
+
+The orange glow warns you about *every* pool, even ones that can't hurt you, so you never know
+for sure. Rooms deal lava and water in balance (never more than one apart), so neither element
+gets the harder room.
+
 ## How to play
 
 1. Tap **Enter the room** on the post.
 2. Tap a tile next to you to step onto it.
-3. An **orange glow** on a tile you've stepped on means a trap sits right beside it. No glow
+3. An **orange glow** on a tile you've stepped on means a pool sits right beside it. No glow
    means every tile next to it is safe.
-4. Step on a trap and it snaps: you lose a heart and go back to the start. The trap stays
+4. Step into a pool that can hurt you and you lose a heart and go back to the start. The trap stays
    marked. You have **three hearts**.
-5. Reach the door to escape. Then **tap any dashed tile to hide your trap**. It goes into
+5. Reach the door to escape. Then **pick a pool and tap any dashed tile to pour it**. It goes into
    the room for players who come after you, with your name on it.
 6. The results card shows how many escaped and died today, your streak, how many people your traps
    have caught, and the deadliest trappers of the day.

@@ -65,3 +65,6 @@ must be satisfying solo and get better with a crowd. No fake players.
 - `npm run dev` playtests on an auto-created private subreddit
 - Redis per installation (100 MB while unpublished); Scheduler with cron in devvit.json
 - developers.reddit.com is blocked in Claude's browser pane: Nour does the steps there
+
+**2026-12-01 (later):** dungeon art pass, no emoji, Cinzel/Alegreya fonts (v0.0.4 installed). Then Pyr/Hydor:`n players pick Pyra, Pyros, Hydora or Hydoros. Pools: house poison, player tar, and lava/water`n (need 3 gold carried out; each catches only the other element). Rooms keep lava and water balanced.`n Inspired by the fire-and-water genre with our own names and art; no Fireboy and Watergirl names or designs (their name is a registered trademark).
+

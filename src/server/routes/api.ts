@@ -5,7 +5,8 @@ import type {
   ErrorResponse,
   MoveResponse,
 } from '../../shared/api';
-import { claimShare, getState, move, place, type Player } from '../core/daily';
+import { ELEMENTS, type Hero, type TrapKind } from '../../shared/game';
+import { claimShare, getState, move, place, setHero, type Player } from '../core/daily';
 import { redditStore as store } from '../core/reddit-store';
 
 export const api = new Hono();
@@ -63,6 +64,18 @@ const readTile = async (body: Promise<unknown>) => {
     : null;
 };
 
+const readKind = async (body: Promise<unknown>): Promise<TrapKind> => {
+  const data = (await body) as { kind?: unknown };
+  return data.kind === 'lava' || data.kind === 'water' ? data.kind : 'tar';
+};
+
+const readHero = async (body: Promise<unknown>): Promise<Hero | null> => {
+  const data = (await body) as { element?: unknown; look?: unknown };
+  const element = ELEMENTS.find((e) => e === data.element);
+  const look = data.look === 'girl' || data.look === 'boy' ? data.look : null;
+  return element && look ? { element, look } : null;
+};
+
 const fail = (message: string): ErrorResponse => ({ status: 'error', message });
 
 api.get('/state', async (c) => {
@@ -83,10 +96,21 @@ api.post('/move', async (c) => {
 api.post('/place', async (c) => {
   const player = await currentPlayer();
   if (!player) return c.json(fail('Log in to play the daily room.'), 401);
-  const tile = await readTile(c.req.json());
-  if (tile === null || !(await place(store, Date.now(), player, tile))) {
+  const body = c.req.json();
+  const tile = await readTile(body);
+  const kind = await readKind(body);
+  if (tile === null || !(await place(store, Date.now(), player, tile, kind))) {
     return c.json(fail("A trap can't go there."), 400);
   }
+  return c.json<DailyState>(await stateFor(player));
+});
+
+api.post('/hero', async (c) => {
+  const player = await currentPlayer();
+  if (!player) return c.json(fail('Log in to pick your character.'), 401);
+  const hero = await readHero(c.req.json());
+  if (!hero) return c.json(fail('Pick an element and a look.'), 400);
+  await setHero(store, Date.now(), player, hero);
   return c.json<DailyState>(await stateFor(player));
 });
 

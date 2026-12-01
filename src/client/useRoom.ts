@@ -7,9 +7,13 @@ import {
   newRun,
   placeTrap,
   toView,
+  type Element,
+  type Hero,
   type MoveEvent,
   type Run,
   type RunView,
+  type Trap,
+  type TrapKind,
   type Twist,
 } from '../shared/game';
 
@@ -31,21 +35,28 @@ async function call<T>(path: string, body?: object): Promise<T> {
   return (await res.json()) as T;
 }
 
-/** A practice room: house traps stand in for the players' ones. */
-const practiceRun = (twist: Twist): Run => {
+/**
+ * A practice room: house poison plus stand-ins for the players' pools,
+ * one of them lava and one water so both elements get to wade.
+ */
+const practiceRun = (twist: Twist, element: Element): Run => {
   const seed = Math.floor(Math.random() * 2 ** 31);
-  const { layout } = makeRoom(seed, twist);
+  const { layout, house } = makeRoom(seed, twist);
   const extra = Math.max(0, layout.community - 1);
-  const house = makeRoom(seed, twist, extra).house.filter(
-    (t) => !layout.coins.includes(t.tile)
-  );
-  return newRun(layout, buildRoom(layout, house, []));
+  const taken = new Set(house.map((t) => t.tile));
+  const kinds: TrapKind[] = ['lava', 'water', 'tar'];
+  const players: Trap[] = makeRoom(seed, twist, extra)
+    .house.filter((t) => !taken.has(t.tile) && !layout.coins.includes(t.tile))
+    .map((t, i) => ({ tile: t.tile, owner: null, kind: kinds[i % kinds.length] ?? 'tar' }));
+  return newRun(layout, buildRoom(layout, house, players), [], element);
 };
 
 /** The daily room (server) or a throwaway practice room (local). */
 export function useRoom() {
   const [daily, setDaily] = useState<DailyState | null>(null);
   const [practice, setPractice] = useState<Run | null>(null);
+  // Logged-out visitors pick a character just for practice.
+  const [guest, setGuest] = useState<Hero | null>(null);
   const [event, setEvent] = useState<MoveEvent | null>(null);
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
@@ -82,13 +93,14 @@ export function useRoom() {
     };
   }, []);
 
+  const hero = daily?.hero ?? guest;
   const run: RunView | null = practice ? toView(practice) : (daily?.run ?? null);
 
-  const tap = (tile: number) => {
+  const tap = (tile: number, kind: TrapKind) => {
     if (!run) return;
     if (practice) {
       if (practice.phase === 'place') {
-        setPractice(placeTrap(practice, tile));
+        setPractice(placeTrap(practice, tile, kind));
       } else {
         const result = applyMove(practice, tile);
         setPractice(result.run);
@@ -98,7 +110,7 @@ export function useRoom() {
     }
     void guard(async () => {
       if (run.phase === 'place') {
-        setDaily(await call<DailyState>('/api/place', { tile }));
+        setDaily(await call<DailyState>('/api/place', { tile, kind }));
       } else {
         const res = await call<MoveResponse>('/api/move', { tile });
         setDaily(res.state);
@@ -110,16 +122,22 @@ export function useRoom() {
   return {
     daily,
     run,
+    hero,
     event,
     error,
     isPractice: practice !== null,
     tap,
     retry: load,
+    pickHero: (next: Hero) => {
+      setGuest(next);
+      if (!daily?.loggedIn) return;
+      void guard(async () => setDaily(await call<DailyState>('/api/hero', next)));
+    },
     share: () =>
       guard(async () => setDaily(await call<DailyState>('/api/share', {}))),
     startPractice: (twist: Twist) => {
       setEvent(null);
-      setPractice(practiceRun(twist));
+      setPractice(practiceRun(twist, hero?.element ?? 'pyr'));
     },
     leavePractice: () => {
       setEvent(null);

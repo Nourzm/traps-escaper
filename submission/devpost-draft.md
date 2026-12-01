@@ -34,6 +34,12 @@ Every day at 00:00 UTC a new room is posted: a 5 × 7 grid with the entrance at 
 - Reach the door to escape, then **hide your own trap** in the room. It goes into the rooms of
   people who play after you, with your name on it.
 
+**Pyr or Hydor.** On your first visit you pick an element, Pyr (Greek for fire) or Hydor (water),
+and a look: Pyra, Pyros, Hydora or Hydoros. The house pours green poison, and players pour black tar
+that catches everyone. Carry 3 gold out and you can pour **lava** (catches only Hydor) or
+**water** (catches only Pyr) instead. The glow warns you about every pool, even the ones your
+element can wade through, and each room deals lava and water in balance.
+
 Gold coins lie beside the traps and only count if you get out, so every run asks how greedy
 you dare to be.
 

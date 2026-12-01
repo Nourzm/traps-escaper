@@ -7,7 +7,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
-import { getState, move, place, claimShare, type Player } from '../src/server/core/daily';
+import { getState, move, place, claimShare, setHero, type Player } from '../src/server/core/daily';
 import { memoryStore } from '../src/server/core/memory-store';
 import type { Store } from '../src/server/core/store';
 import { isProtected, neighbors, tileCount, type Run } from '../src/shared/game';
@@ -73,14 +73,19 @@ async function seed(now: number) {
     const spots = [...Array(tileCount(run.layout)).keys()].filter(
       (t) => !isProtected(run.layout, t) && !run.layout.walls.includes(t) && !run.traps.some((x) => x.tile === t)
     );
-    await place(store, now, p, spots[Math.floor(spots.length / 2) + i]!);
+    // Preview only: hand them enough gold to pour an elemental pool.
+    await store.set(
+      `room:${(await getState(store, now, p)).room}:run:${p.id}`,
+      JSON.stringify({ ...run, coins: [0, 1, 2] })
+    );
+    await place(store, now, p, spots[Math.floor(spots.length / 2) + i]!, i === 0 ? 'lava' : 'water');
   }
 }
 
 const body = async (req: import('node:http').IncomingMessage) => {
   let data = '';
   for await (const chunk of req) data += chunk;
-  return JSON.parse(data || '{}') as { tile?: number };
+  return JSON.parse(data || '{}') as { tile?: number; kind?: 'tar' | 'lava' | 'water'; element?: 'pyr' | 'hydor'; look?: 'girl' | 'boy' };
 };
 
 createServer(async (req, res) => {
@@ -97,6 +102,10 @@ createServer(async (req, res) => {
   try {
     await seed(now);
     if (url.pathname === '/debug/route') return json(await safeRoute(store, now, player));
+    if (url.pathname === '/debug/traps') {
+      const { room } = await getState(store, now, player);
+      return json((JSON.parse((await store.get(`room:${room}:run:${player.id}`))!) as Run).traps);
+    }
     if (url.pathname === '/api/state') {
       return json(await getState(store, now, player, { peek: url.searchParams.get('peek') === '1' }));
     }
@@ -106,8 +115,13 @@ createServer(async (req, res) => {
       return json({ event, state: await getState(store, now, player) });
     }
     if (url.pathname === '/api/place') {
-      const { tile } = await body(req);
-      if (!(await place(store, now, player, tile!))) return json({ status: 'error', message: "A trap can't go there." }, 400);
+      const { tile, kind } = await body(req);
+      if (!(await place(store, now, player, tile!, kind))) return json({ status: 'error', message: "A trap can't go there." }, 400);
+      return json(await getState(store, now, player));
+    }
+    if (url.pathname === '/api/hero') {
+      const { element, look } = await body(req);
+      await setHero(store, now, player, { element: element ?? 'pyr', look: look ?? 'girl' });
       return json(await getState(store, now, player));
     }
     if (url.pathname === '/api/share') {

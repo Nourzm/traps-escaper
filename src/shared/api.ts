@@ -1,4 +1,4 @@
-import type { MoveEvent, RunView, Twist } from './game';
+import type { Hero, MoveEvent, RunView, Twist } from './game';
 
 export type Trapper = { name: string; caught: number };
 
@@ -7,6 +7,8 @@ export type DailyState = {
   twist: Twist;
   loggedIn: boolean;
   username: string | null;
+  /** The character the player picked; null until they pick one. */
+  hero: Hero | null;
   run: RunView | null;
   /** Who last fell on each trapped tile today. */
   fallen: Record<number, string>;

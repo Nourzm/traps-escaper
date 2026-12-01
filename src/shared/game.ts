@@ -68,18 +68,63 @@ export type Layout = {
   community: number;
 };
 
-export type Trap = { tile: number; owner: string | null };
+/** The two elements a player can belong to. */
+export const ELEMENTS = ['pyr', 'hydor'] as const;
+export type Element = (typeof ELEMENTS)[number];
+export type Look = 'girl' | 'boy';
+export type Hero = { element: Element; look: Look };
+
+export const HEROES: Record<Element, { word: string; meaning: string } & Record<Look, string>> = {
+  pyr: { word: 'Pyr', meaning: 'fire', girl: 'Pyra', boy: 'Pyros' },
+  hydor: { word: 'Hydor', meaning: 'water', girl: 'Hydora', boy: 'Hydoros' },
+};
+
+export const heroName = (hero: Hero) => HEROES[hero.element][hero.look];
+
+/**
+ * Every trap is a pool. The house pours poison, players pour tar by default,
+ * and a player who carried enough gold out can pour an elemental pool instead,
+ * which only catches the other element.
+ */
+export type TrapKind = 'poison' | 'tar' | 'lava' | 'water';
+
+export const POOLS: Record<TrapKind, { name: string; harms: readonly Element[] }> = {
+  poison: { name: 'poison', harms: ELEMENTS },
+  tar: { name: 'tar', harms: ELEMENTS },
+  lava: { name: 'lava', harms: ['hydor'] },
+  water: { name: 'water', harms: ['pyr'] },
+};
+
+/** Gold a player must carry out to pour lava or water. */
+export const POOL_COST = 3;
+
+/** Pools a player may pour after escaping with this much gold. */
+export const pourable = (carried: number): TrapKind[] =>
+  carried >= POOL_COST ? ['tar', 'lava', 'water'] : ['tar'];
+
+export type Trap = { tile: number; owner: string | null; kind?: TrapKind };
+
+/** Older traps have no kind: house ones are poison, player ones tar. */
+export const kindOf = (trap: Trap): TrapKind =>
+  trap.kind ?? (trap.owner ? 'tar' : 'poison');
+
+export const harms = (trap: Trap, element: Element) =>
+  POOLS[kindOf(trap)].harms.includes(element);
 
 export type Phase = 'walk' | 'place' | 'done';
 
 export type Run = {
   layout: Layout;
   traps: Trap[];
+  /** The player's element decides which pools are deadly. */
+  element: Element;
   pos: number;
   lives: number;
   seen: number[];
   /** Trap tiles the player knows about: their own deaths and others' graves. */
   revealed: number[];
+  /** Pools of the player's own element they have waded through safely. */
+  waded: number[];
   /** Crumbling floor: tiles that broke behind the player since the last restart. */
   collapsed: number[];
   /** Coin tiles picked up. They only count if the player escapes. */
@@ -88,11 +133,14 @@ export type Run = {
   moves: number;
   escaped: boolean;
   placed: number | null;
+  /** What the player poured on the tile they placed. */
+  pour: TrapKind | null;
 };
 
 export type MoveEvent =
   | { kind: 'step'; draft: boolean; coin: boolean }
   | { kind: 'hit'; trap: Trap; dead: boolean }
+  | { kind: 'wade'; trap: Trap; draft: boolean; coin: boolean }
   | { kind: 'fall'; dead: boolean }
   | { kind: 'escape'; coin: boolean }
   | { kind: 'illegal' };
@@ -221,7 +269,11 @@ export function makeRoom(
     blocked.add(tile);
     if (!pathExists(layout, blocked)) blocked.delete(tile);
   }
-  const house = [...blocked].map((tile) => ({ tile, owner: null }));
+  const house: Trap[] = [...blocked].map((tile) => ({
+    tile,
+    owner: null,
+    kind: 'poison',
+  }));
 
   // Gold sits beside the traps where it can, so grabbing it is a gamble.
   const free = shuffled(
@@ -246,6 +298,8 @@ export function moveTile(tile: number, from: Size, to: Size): number | null {
 /**
  * House traps plus up to layout.community player traps, taken in the given
  * order. A trap that would overlap, sit on a wall or seal the room is skipped.
+ * Lava and water stay balanced (never more than one apart), so neither
+ * element gets the harder room.
  */
 export function buildRoom(
   layout: Layout,
@@ -254,9 +308,15 @@ export function buildRoom(
 ): Trap[] {
   const traps: Trap[] = [...house];
   const blocked = new Set(house.map((t) => t.tile));
+  const poured = { lava: 0, water: 0 };
   let added = 0;
   for (const trap of community) {
     if (added === layout.community) break;
+    const kind = kindOf(trap);
+    if (kind === 'lava' || kind === 'water') {
+      const other = kind === 'lava' ? poured.water : poured.lava;
+      if (poured[kind] + 1 - other > 1) continue;
+    }
     const tile = trap.tile;
     if (
       !Number.isInteger(tile) ||
@@ -274,25 +334,34 @@ export function buildRoom(
       continue;
     }
     traps.push(trap);
+    if (kind === 'lava' || kind === 'water') poured[kind]++;
     added++;
   }
   return traps;
 }
 
-export function newRun(layout: Layout, traps: Trap[], graves: number[] = []): Run {
+export function newRun(
+  layout: Layout,
+  traps: Trap[],
+  graves: number[] = [],
+  element: Element = 'pyr'
+): Run {
   return {
     layout,
     traps,
+    element,
     pos: layout.start,
     lives: layout.lives,
     seen: [layout.start],
     revealed: graves.filter((g) => traps.some((t) => t.tile === g)),
+    waded: [],
     collapsed: [],
     coins: [],
     phase: 'walk',
     moves: 0,
     escaped: false,
     placed: null,
+    pour: null,
   };
 }
 
@@ -305,11 +374,13 @@ export function hasDraft(traps: readonly Trap[], size: Size, tile: number): bool
 /** Tiles the player may step onto next. */
 export function legalMoves(run: Run): number[] {
   if (run.phase !== 'walk') return [];
+  // A known pool is off limits only if it can hurt you.
+  const known = (n: number) =>
+    run.revealed.includes(n) &&
+    run.traps.some((t) => t.tile === n && harms(t, run.element));
   return neighbors(run.layout, run.pos).filter(
     (n) =>
-      !run.layout.walls.includes(n) &&
-      !run.revealed.includes(n) &&
-      !run.collapsed.includes(n)
+      !run.layout.walls.includes(n) && !known(n) && !run.collapsed.includes(n)
   );
 }
 
@@ -332,10 +403,11 @@ export function applyMove(run: Run, tile: number): { run: Run; event: MoveEvent 
   }
   const moves = run.moves + 1;
   const trap = run.traps.find((t) => t.tile === tile);
-  if (trap) {
+  if (trap && harms(trap, run.element)) {
     const next = restart({ ...run, revealed: [...run.revealed, tile] }, moves);
     return { run: next, event: { kind: 'hit', trap, dead: next.lives === 0 } };
   }
+  const wade = trap && !run.waded.includes(tile) ? [...run.waded, tile] : run.waded;
 
   const coin = run.layout.coins.includes(tile) && !run.coins.includes(tile);
   const leaving =
@@ -349,6 +421,7 @@ export function applyMove(run: Run, tile: number): { run: Run; event: MoveEvent 
     seen: run.seen.includes(tile) ? run.seen : [...run.seen, tile],
     coins: coin ? [...run.coins, tile] : run.coins,
     collapsed: leaving,
+    waded: wade,
   };
 
   if (run.layout.doors.includes(tile)) {
@@ -362,15 +435,17 @@ export function applyMove(run: Run, tile: number): { run: Run; event: MoveEvent 
     const fallen = restart(next, moves);
     return { run: fallen, event: { kind: 'fall', dead: fallen.lives === 0 } };
   }
+  const draft = hasDraft(run.traps, run.layout, tile);
   return {
     run: next,
-    event: { kind: 'step', draft: hasDraft(run.traps, run.layout, tile), coin },
+    event: trap ? { kind: 'wade', trap, draft, coin } : { kind: 'step', draft, coin },
   };
 }
 
-export function canPlace(run: Run, tile: number): boolean {
+export function canPlace(run: Run, tile: number, kind: TrapKind = 'tar'): boolean {
   return (
     run.phase === 'place' &&
+    pourable(gold(run)).includes(kind) &&
     Number.isInteger(tile) &&
     tile >= 0 &&
     tile < tileCount(run.layout) &&
@@ -380,9 +455,9 @@ export function canPlace(run: Run, tile: number): boolean {
   );
 }
 
-export function placeTrap(run: Run, tile: number): Run {
-  if (!canPlace(run, tile)) return run;
-  return { ...run, placed: tile, phase: 'done' };
+export function placeTrap(run: Run, tile: number, kind: TrapKind = 'tar'): Run {
+  if (!canPlace(run, tile, kind)) return run;
+  return { ...run, placed: tile, pour: kind, phase: 'done' };
 }
 
 /** Gold that counts: only what you carried out of the room. */
@@ -393,9 +468,15 @@ export type RunView = {
   width: number;
   height: number;
   twist: Twist;
+  element: Element;
   start: number;
   doors: number[];
   walls: number[];
+  /** Pools of your own element you've waded through. */
+  waded: Trap[];
+  /** Pools you may pour now; only filled while placing. */
+  pourable: TrapKind[];
+  pour: TrapKind | null;
   /** Coins still on the floor that the player can see. */
   coins: number[];
   /** Coins carried; they count only if the player escapes. */
@@ -428,9 +509,13 @@ export function toView(run: Run): RunView {
     width: layout.width,
     height: layout.height,
     twist: layout.twist,
+    element: run.element,
     start: layout.start,
     doors: layout.doors,
     walls: layout.walls,
+    waded: run.traps.filter((t) => run.waded.includes(t.tile)),
+    pourable: run.phase === 'place' ? pourable(gold(run)) : [],
+    pour: run.pour,
     coins: layout.coins.filter(
       (t) => !run.coins.includes(t) && (!dark || near.includes(t))
     ),
