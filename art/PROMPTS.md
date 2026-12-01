@@ -129,6 +129,49 @@ floor or wall in shadow), because the game board sits on top of it. Put all the 
 
 ---
 
+## Intro screen (the post in the Reddit feed)
+
+### 7. Full mockup, to agree on the look (1024 × 1536, portrait)
+
+- `mock-intro.png`
+  > Design the intro screen of a mobile game called "Leave a Trap", as a finished screenshot, in
+  > exactly the same painted style as the rooms, heroes and logo you already made. It is the first
+  > thing people see in their Reddit feed, so it must be readable at a glance on a phone.
+  >
+  > Layout, top to bottom:
+  > 1. Background: the temple ruin at night with torches, stone and vines, darker in the middle.
+  > 2. The "LEAVE A TRAP" logo exactly as you drew it (gold letters on the stone plaque, flame left,
+  >    water drop right), big, near the top.
+  > 3. Under it, a small scene: Pyra (fire girl) on the left and Hydoros (water boy) on the right,
+  >    either side of the heavy wooden door in its stone arch, with a bubbling green poison pool in
+  >    front of the door.
+  > 4. One short line of text: "Escape today's room, then pour a trap for the next player."
+  > 5. A small carved stone tablet showing today's room: "TUESDAY · GOLD RUSH" as a heading and
+  >    "Twice the gold, and every coin sits beside a trap." under it.
+  > 6. A small line: "Room #4 · 3 escaped · 0 died".
+  > 7. The start button "ENTER THE ROOM" made in the same style as the logo: carved gold letters on
+  >    a stone plaque with a little flame and water drop, clearly a button you can tap.
+  >
+  > Use at most two typefaces (one decorative for headings and the button, one plain and very
+  > readable for sentences) and a small, consistent set of text colours. Spell every word exactly
+  > as written.
+  >
+  > After the image, list the fonts you'd pick (real free Google Fonts that look closest), and the
+  > hex colours for: headings, normal text, small text, the tablet, and the button.
+
+### 8. The start button on its own (transparent, 1536 × 512, wide)
+
+- `button.png`
+  > The "ENTER THE ROOM" button from the intro screen, alone, fully transparent background: a wide
+  > carved stone plaque with mossy edges, a small flame on the left end and a small blue water drop
+  > on the right end, and the words ENTER THE ROOM in the same carved, bevelled gold letters as the
+  > logo. Spell it exactly: ENTER THE ROOM.
+- `button-blank.png`
+  > The same stone plaque button again with NO words on it at all (empty stone face), fully
+  > transparent background, so other words can be written on it.
+
+---
+
 ## Where each one goes
 
 | File | Used for |
