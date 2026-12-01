@@ -93,6 +93,14 @@ Hono server.
 | `src/server/routes/api.ts` | `/api/state`, `/api/move`, `/api/place`, `/api/share`; flair and comments |
 | `src/server/routes/scheduler.ts` | Daily job that posts the new room |
 | `src/client/` | Feed card (`splash.tsx`) and game (`game.tsx`, `Board.tsx`) |
+| `src/client/art/` | The painted art as small WebP files |
+
+## Art
+
+The characters, pools, rooms, logo and board pieces were painted with ChatGPT's image
+generation from our own descriptions (`art/PROMPTS.md`); none of it copies an existing game.
+`python tools/art.py` cuts the transparent sheets apart and shrinks everything to WebP
+(about 800 KB for the whole set).
 
 Data lives in Redis per installation: runs, traps, deaths (sorted sets) and stats (hashes).
 Each day's data is kept for 14 days.

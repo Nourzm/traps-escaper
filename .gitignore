@@ -2,3 +2,6 @@ node_modules
 .DS_Store
 dist
 .env
+# Full-size originals from the image model; the game uses the WebP copies in src/client/art.
+art/incoming/*.png
+art/contact.png

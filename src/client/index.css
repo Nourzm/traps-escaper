@@ -58,97 +58,92 @@ main.wide {
 /* ---------- Rooms: each weekday has its own place ---------- */
 
 /*
- * Layers, top first: the weekday's decoration, a vignette that keeps the
- * board readable, torchlight from above, then a carved stone wall tinted
- * with the weekday's colours. The art lives in ./scenes (tools/paint-scenes.mjs).
+ * Each weekday is a painted room (art/PROMPTS.md). A light vignette on top
+ * keeps the board readable; the colour behind shows while the picture loads.
  */
 main[data-twist] {
   background:
-    var(--deco, linear-gradient(transparent, transparent)),
-    radial-gradient(ellipse 75% 60% at 50% 45%, transparent 35%, rgba(0, 0, 0, 0.72)),
-    radial-gradient(ellipse at 50% -10%, var(--glow, rgba(255, 159, 28, 0.18)), transparent 60%),
-    url('./scenes/wall.svg') center top / 240px repeat,
-    linear-gradient(var(--wall-a, #2a231d), var(--wall-b, #120e0b));
+    radial-gradient(ellipse 80% 65% at 50% 45%, transparent 40%, rgba(0, 0, 0, 0.55)),
+    var(--room) center / cover no-repeat,
+    var(--wall-b, #120e0b);
   background-attachment: fixed;
 }
 
 /* Monday: a cold crypt. */
 main[data-twist='dark'] {
-  --glow: rgba(90, 120, 200, 0.18);
-  --wall-a: #23262f;
+  --room: url('./art/bg-crypt.webp');
   --wall-b: #0d0e13;
   --tile-a: #3a3b44;
   --tile-b: #22232a;
-  --deco:
-    url('./scenes/cobweb-l.svg') left top / 130px no-repeat,
-    url('./scenes/cobweb-r.svg') right top / 130px no-repeat;
 }
 
 /* Tuesday: the treasury. */
 main[data-twist='gold'] {
-  --glow: rgba(255, 196, 70, 0.3);
-  --wall-a: #3a2c18;
+  --room: url('./art/bg-treasury.webp');
   --wall-b: #150f07;
   --tile-a: #54452f;
   --tile-b: #33291b;
-  --deco:
-    url('./scenes/treasure.svg') center bottom / 400px auto repeat-x,
-    url('./scenes/column.svg') left -18px top / auto 100% no-repeat,
-    url('./scenes/column.svg') right -18px top / auto 100% no-repeat;
 }
 
 /* Wednesday: an overgrown forest maze. */
 main[data-twist='walls'] {
-  --glow: rgba(120, 190, 90, 0.22);
-  --wall-a: #262e1e;
+  --room: url('./art/bg-forest.webp');
   --wall-b: #0c1009;
   --tile-a: #3f4634;
   --tile-b: #262c1f;
-  --deco: url('./scenes/vines.svg') center top / 400px auto repeat-x;
 }
 
 /* Thursday: the temple of two gates. */
 main[data-twist='doors'] {
-  --glow: rgba(230, 200, 150, 0.22);
-  --wall-a: #3d3428;
+  --room: url('./art/bg-temple.webp');
   --wall-b: #16120d;
   --tile-a: #5a4f40;
   --tile-b: #372f25;
-  --deco:
-    url('./scenes/column.svg') left -18px top / auto 100% no-repeat,
-    url('./scenes/column.svg') right -18px top / auto 100% no-repeat;
 }
 
 /* Friday: a crumbling volcano vault. */
 main[data-twist='collapse'] {
-  --glow: rgba(255, 90, 30, 0.14);
-  --wall-a: #2e1a15;
+  --room: url('./art/bg-volcano.webp');
   --wall-b: #120806;
   --tile-a: #4a3530;
   --tile-b: #2b1d1a;
-  --deco: url('./scenes/lava.svg') center bottom / 400px auto repeat-x;
 }
 
 /* Saturday: the great marble hall. */
 main[data-twist='big'] {
-  --glow: rgba(235, 230, 220, 0.18);
-  --wall-a: #3b3833;
+  --room: url('./art/bg-marble.webp');
   --wall-b: #151412;
   --tile-a: #55514b;
   --tile-b: #36332f;
-  --deco:
-    url('./scenes/column.svg') left -18px top / auto 100% no-repeat,
-    url('./scenes/column.svg') right -18px top / auto 100% no-repeat;
 }
 
 /* Sunday: the hall of trappers. */
 main[data-twist='boss'] {
-  --glow: rgba(170, 120, 255, 0.24);
-  --wall-a: #2a2033;
+  --room: url('./art/bg-trappers.webp');
   --wall-b: #0e0a12;
   --tile-a: #463a4f;
   --tile-b: #2a2231;
-  --deco: url('./scenes/runes.svg') center bottom -170px / min(120vw, 460px) no-repeat;
+}
+/* Painted art from art/PROMPTS.md. */
+.art {
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* On the board: heroes stand a little taller than their tile, coins sit smaller. */
+.tile .hero-art {
+  position: relative;
+  z-index: 1;
+  transform: translateY(-8%) scale(1.3);
+}
+
+.tile .under + .hero-art {
+  transform: translateY(-14%) scale(1.2);
+}
+
+.tile .coin-art {
+  transform: scale(0.72);
 }
 
 /* ---------- Header ---------- */
@@ -177,9 +172,12 @@ button.me:not(.tile) {
   border-radius: 50%;
 }
 
-button.me svg {
+button.me .art {
   width: 100%;
   height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 6%;
 }
 
 h1,
@@ -251,7 +249,7 @@ h2 {
   color: var(--gold);
 }
 
-.carried svg {
+.carried .art {
   width: 22px;
   height: 22px;
 }
@@ -265,6 +263,11 @@ h2 {
   width: 22px;
   height: 22px;
   filter: drop-shadow(0 1px 1px #000);
+}
+
+.heart.spent {
+  filter: grayscale(1) brightness(0.4);
+  opacity: 0.6;
 }
 
 main.wide .heart {
@@ -336,8 +339,7 @@ main.wide .hearts {
     0 2px 0 #050403;
 }
 
-.tile svg,
-.tile > img:not(.owner) {
+.tile .art {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -407,7 +409,7 @@ main.wide .hearts {
   box-shadow: none;
 }
 
-.tile.wall svg {
+.tile.wall .art {
   filter: none;
 }
 
@@ -436,7 +438,7 @@ main.wide .hearts {
   pointer-events: none;
 }
 
-.tile .deaths svg {
+.tile .deaths .art {
   height: 100%;
   width: auto;
 }
@@ -473,7 +475,7 @@ button:focus-visible {
   inset: 30% 4% -4%;
 }
 
-.tile .under + svg {
+.tile .under + .art {
   position: relative;
   transform: translateY(-10%) scale(0.85);
 }
@@ -566,9 +568,10 @@ button.hero:not(.tile) {
   padding: 8px 6px;
 }
 
-button.hero svg {
-  width: 80px;
-  height: 80px;
+button.hero .art {
+  width: 70px;
+  height: 116px;
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.7));
 }
 
 button.hero.picked,
@@ -597,7 +600,7 @@ button.pour:not(.tile) {
   line-height: 1.15;
 }
 
-button.pour svg {
+button.pour .art {
   flex: none;
   width: 26px;
   height: 26px;
@@ -686,7 +689,7 @@ footer {
   align-items: center;
 }
 
-.stats svg {
+.stats .art {
   width: 26px;
   height: 26px;
   margin-bottom: 2px;
@@ -756,15 +759,10 @@ blockquote {
   gap: 4px;
 }
 
-.crest > svg {
-  width: 64px;
-  height: 64px;
-  margin-bottom: 6px;
-}
-
-.crest > svg .flame {
-  transform-origin: 50% 70%;
-  animation: flicker 1.6s ease-in-out infinite alternate;
+.crest > .art {
+  width: 62px;
+  height: 120px;
+  filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.8));
 }
 
 .crest-door {
@@ -773,7 +771,7 @@ blockquote {
   height: 96px;
 }
 
-.crest-door > svg {
+.crest-door > .art {
   width: 100%;
   height: 100%;
   filter: drop-shadow(0 4px 6px #000);
@@ -786,6 +784,14 @@ blockquote {
   width: 58px;
   height: 58px;
   transform: translateX(-50%);
+}
+
+.splash .logo {
+  display: block;
+  width: min(330px, 88vw);
+  height: auto;
+  margin: -6px 0 -4px;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.7));
 }
 
 .splash h1 {
@@ -875,8 +881,7 @@ blockquote {
 @media (prefers-reduced-motion: reduce) {
   .message.ouch,
   .tile.draft,
-  .tile.free,
-  .crest > svg .flame {
+  .tile.free {
     animation: none;
   }
 

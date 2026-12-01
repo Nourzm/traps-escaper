@@ -5,7 +5,7 @@ import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { DailyState } from '../shared/api';
 import { TWISTS } from '../shared/game';
-import { Door, Hero, Pool } from './art';
+import { Door, Hero, Logo, Pool } from './art';
 
 const Splash = () => {
   const [daily, setDaily] = useState<DailyState | null>(null);
@@ -29,7 +29,9 @@ const Splash = () => {
         </span>
         <Hero hero={{ element: 'hydor', look: 'boy' }} />
       </div>
-      <h1>Leave a Trap</h1>
+      <h1>
+        <Logo />
+      </h1>
       <p className="tagline">
         Pyr or Hydor: escape today's room, then pour a trap for everyone else.
       </p>
