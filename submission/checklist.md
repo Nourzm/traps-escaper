@@ -5,6 +5,8 @@ Deadline: **Tue Dec 8, 2026, 6:00 pm PST = Wed Dec 9, 03:00 Algiers.** Target: D
 ## Done
 - [x] App built on Devvit Web, uploaded as `traps-escaper` (not published: organisers ask entrants not to)
 - [x] Plays on the playtest subreddit (2026-11-30)
+- [x] v0.0.5 uploaded and installed on r/traps_escaper_dev (2026-12-02): painted art, Pyr/Hydor,
+      death map, pool pop-up, phone layout
 - [x] README.md describes the game and how to play
 
 ## Still to do on Reddit
