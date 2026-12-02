@@ -5,3 +5,5 @@ dist
 # Full-size originals from the image model; the game uses the WebP copies in src/client/art.
 art/incoming/*.png
 art/contact.png
+art/incoming/sfx/
+art/incoming/music/
