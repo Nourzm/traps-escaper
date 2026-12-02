@@ -55,19 +55,6 @@ main {
   text-align: center;
 }
 
-/* After the run the results sit above the board; the board shrinks so both fit. */
-main.done .board {
-  width: min(calc(100vw - 32px), calc((100dvh - 470px) * 5 / 7), 360px);
-}
-
-main.done.wide .board {
-  width: min(calc(100vw - 32px), calc((100dvh - 470px) * 7 / 9), 400px);
-}
-
-main.done .results {
-  width: min(calc(100vw - 32px), 360px);
-}
-
 main.wide {
   --board: min(calc(100vw - 32px), calc((100dvh - 215px) * 7 / 9), 400px);
 }
@@ -647,6 +634,35 @@ button.hero.picked {
   box-shadow: 0 0 0 2px var(--gold), 0 0 16px rgba(255, 209, 102, 0.35);
 }
 
+/* Pop-ups over the dimmed map: escaping (pick a pool) and the day's result. */
+.sheet .pose {
+  display: block;
+  width: auto;
+  height: min(170px, 24dvh);
+  margin: calc(-1 * min(110px, 15dvh)) auto 2px;
+  filter: drop-shadow(0 8px 8px rgba(0, 0, 0, 0.85));
+}
+
+.sheet.results {
+  width: min(100%, 380px);
+  margin: 0;
+  padding: 14px 14px 12px;
+}
+
+.sheet > button:not(.pour) {
+  display: block;
+  margin: 8px auto 0;
+}
+
+.sheet .stats {
+  margin: 6px 0 4px;
+}
+
+.sheet .posted {
+  margin: 8px 0 0;
+  color: var(--gold);
+}
+
 /* The pool pop-up after escaping: a card over the dimmed map. */
 .sheet-backdrop {
   position: fixed;
@@ -655,7 +671,8 @@ button.hero.picked {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  /* Room above the card for the hero who stands out of its top. */
+  padding: min(120px, 17dvh) 16px 16px;
   background: rgba(0, 0, 0, 0.62);
   backdrop-filter: blur(2px);
 }

@@ -1,5 +1,6 @@
 import './index.css';
 
+import { showToast } from '@devvit/web/client';
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type {
@@ -142,12 +143,17 @@ const POUR_NOTE: Record<TrapKind, string> = {
   water: 'catches Pyr',
 };
 
-/** After escaping: a pop-up over the map to pick the pool you'll leave behind. */
+/**
+ * Escaping: first the celebration, then, in the same pop-up, the pool you
+ * leave behind for the next players.
+ */
 const PourSheet = ({
   run,
+  hero,
   onPick,
 }: {
   run: RunView;
+  hero: Hero;
   onPick: (kind: TrapKind) => void;
 }) => (
   <div className="sheet-backdrop">
@@ -157,8 +163,12 @@ const PourSheet = ({
       aria-modal="true"
       aria-labelledby="pour-title"
     >
-      <h2 id="pour-title">You made it out!</h2>
-      <p>Pick a pool to hide for the next players.</p>
+      <HeroPose hero={hero} mood="happy" />
+      <h2 id="pour-title">You escaped!</h2>
+      <p>
+        {run.carried > 0 ? `You carried out ${run.carried} gold. ` : ''}
+        Now hide a pool for the next player:
+      </p>
       <div className="pours">
         {(['tar', 'lava', 'water'] as const).map((kind) => {
           const open = run.pourable.includes(kind);
@@ -182,11 +192,13 @@ const PourSheet = ({
     </div>
   </div>
 );
+
 type ResultsProps = {
   daily: DailyState;
   run: RunView;
   hero: Hero;
-  onShare: () => void;
+  onShare: () => Promise<void>;
+  onSeeMap: () => void;
 };
 
 /** Explain the skulls on the death map only for a player's first few results. */
@@ -199,8 +211,18 @@ const readSkullHints = () => {
   }
 };
 
-const Results = ({ daily, run, hero, onShare }: ResultsProps) => {
-  const [confirming, setConfirming] = useState(false);
+/** Reddit's own toast; the local preview has none, so it falls back silently. */
+const toast = (text: string) => {
+  try {
+    showToast(text);
+  } catch {
+    // Not on Reddit.
+  }
+};
+
+/** The end of the day, as a card on top of the map. */
+const Results = ({ daily, run, hero, onShare, onSeeMap }: ResultsProps) => {
+  const [posting, setPosting] = useState(false);
   const [boards, setBoards] = useState(false);
   const [explain] = useState(() => readSkullHints() < SKULL_HINTS);
   const { stats, trappers, richest, deaths } = daily;
@@ -215,78 +237,91 @@ const Results = ({ daily, run, hero, onShare }: ResultsProps) => {
     }
   }, [explain, worst]);
 
+  const brag = async () => {
+    setPosting(true);
+    await onShare();
+    setPosting(false);
+    toast('Your result is in the comments.');
+  };
+
   return (
-    <div className="results">
-      <div className="verdict">
+    <div className="sheet-backdrop">
+      <div
+        className="sheet results"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="result-title"
+      >
         <HeroPose hero={hero} mood={run.escaped ? 'happy' : 'sad'} />
-        <h2>{run.escaped ? 'You escaped' : 'The room got you'}</h2>
-      </div>
-      <div className="stats">
-        <span>
-          <Door />
-          <b>{stats.escaped}</b> escaped
-        </span>
-        <span>
-          <Skull />
-          <b>{stats.died}</b> died
-        </span>
-        <span>
-          <Coin />
-          <b>{run.escaped ? run.carried : 0}</b> your gold
-        </span>
-        <span>
-          <Torch />
-          <b>{daily.streak}</b> day streak
-        </span>
-      </div>
-      {worst && (
-        <p className="hint">
-          {explain && 'Skulls mark where people died today. '}
-          Deadliest tile: row {Math.floor(worst.tile / run.width) + 1}, column{' '}
-          {(worst.tile % run.width) + 1} (
-          {worst.count === 1 ? '1 death' : `${worst.count} deaths`}).
-        </p>
-      )}
-      {daily.shareText &&
-        !daily.shared &&
-        (confirming ? (
-          <div className="confirm">
-            <blockquote>{daily.shareText}</blockquote>
-            <button className="primary" onClick={onShare}>
-              Post comment
+        <h2 id="result-title">
+          {!run.escaped
+            ? 'The room got you'
+            : run.placed !== null
+              ? 'Your trap is set'
+              : 'You escaped'}
+        </h2>
+        <div className="stats">
+          <span>
+            <Door />
+            <b>{stats.escaped}</b> escaped
+          </span>
+          <span>
+            <Skull />
+            <b>{stats.died}</b> died
+          </span>
+          <span>
+            <Coin />
+            <b>{run.escaped ? run.carried : 0}</b> your gold
+          </span>
+          <span>
+            <Torch />
+            <b>{daily.streak}</b> day streak
+          </span>
+        </div>
+        {worst && (
+          <p className="hint">
+            {explain && 'Skulls on the map mark where people died today. '}
+            Deadliest tile: row {Math.floor(worst.tile / run.width) + 1}, column{' '}
+            {(worst.tile % run.width) + 1} (
+            {worst.count === 1 ? '1 death' : `${worst.count} deaths`}).
+          </p>
+        )}
+        {daily.shareText && !daily.shared && (
+          <button
+            className="primary"
+            disabled={posting}
+            onClick={() => void brag()}
+          >
+            {posting ? 'Posting…' : 'Brag in the comments'}
+          </button>
+        )}
+        {daily.shared && <p className="posted">Posted in the comments.</p>}
+        <button onClick={onSeeMap}>See the map</button>
+        {(trappers.length > 0 || richest.length > 0) &&
+          (boards ? (
+            <div className="boards">
+              {trappers.length > 0 && (
+                <p className="trappers">
+                  Deadliest trappers:{' '}
+                  {trappers
+                    .slice(0, 3)
+                    .map((t) => `u/${t.name} (${t.caught})`)
+                    .join(' · ')}
+                </p>
+              )}
+              {richest.length > 0 && (
+                <p className="trappers">
+                  Richest:{' '}
+                  {richest.map((r) => `u/${r.name} (${r.gold})`).join(' · ')}
+                </p>
+              )}
+            </div>
+          ) : (
+            <button className="link" onClick={() => setBoards(true)}>
+              Today's best
             </button>
-            <button onClick={() => setConfirming(false)}>Cancel</button>
-          </div>
-        ) : (
-          <button className="primary" onClick={() => setConfirming(true)}>
-            Brag in the comments
-          </button>
-        ))}
-      {daily.shared && <p>Posted. See you in the comments.</p>}
-      {(trappers.length > 0 || richest.length > 0) &&
-        (boards ? (
-          <div className="boards">
-            {trappers.length > 0 && (
-              <p className="trappers">
-                Deadliest trappers:{' '}
-                {trappers
-                  .slice(0, 3)
-                  .map((t) => `u/${t.name} (${t.caught})`)
-                  .join(' · ')}
-              </p>
-            )}
-            {richest.length > 0 && (
-              <p className="trappers">
-                Richest:{' '}
-                {richest.map((r) => `u/${r.name} (${r.gold})`).join(' · ')}
-              </p>
-            )}
-          </div>
-        ) : (
-          <button className="link" onClick={() => setBoards(true)}>
-            Today's best
-          </button>
-        ))}
+          ))}
+      </div>
     </div>
   );
 };
@@ -309,6 +344,7 @@ const Game = () => {
   const [picking, setPicking] = useState(false);
   const [pour, setPour] = useState<TrapKind>('tar');
   const [chosenAt, setChosenAt] = useState<string | null>(null);
+  const [seeingMap, setSeeingMap] = useState(false);
 
   if (!daily) {
     return (
@@ -320,7 +356,7 @@ const Game = () => {
   }
 
   const twist = run?.twist ?? daily.twist;
-  // Out of today's room: the results go above the board, so nothing needs scrolling.
+  // Out of today's room: the results sit in a card on top of the map.
   const done = !isPractice && run?.phase === 'done';
   // The pool pop-up shows once per escape, until a pool is picked.
   const placeKey = run
@@ -343,12 +379,7 @@ const Game = () => {
   }
 
   return (
-    <main
-      data-twist={twist}
-      className={[run && run.width > 5 ? 'wide' : '', done ? 'done' : ''].join(
-        ' '
-      )}
-    >
+    <main data-twist={twist} className={run && run.width > 5 ? 'wide' : ''}>
       {/* Gold top left, the room in the middle, hearts top right. */}
       <header>
         <div className="hud-left">
@@ -386,12 +417,13 @@ const Game = () => {
       )}
       {!done && <p className="rule">{info.rule}</p>}
 
-      {done && run && (
+      {done && run && !seeingMap && (
         <Results
           daily={daily}
           run={run}
           hero={hero}
-          onShare={() => void room.share()}
+          onShare={room.share}
+          onSeeMap={() => setSeeingMap(true)}
         />
       )}
 
@@ -417,6 +449,7 @@ const Game = () => {
           {run.phase === 'place' && chosenAt !== placeKey && (
             <PourSheet
               run={run}
+              hero={hero}
               onPick={(kind) => {
                 setPour(kind);
                 setChosenAt(placeKey);
@@ -448,7 +481,14 @@ const Game = () => {
             </>
           ) : (
             (!run || run.phase === 'done') && (
-              <button onClick={() => setPicking(true)}>Practice room</button>
+              <>
+                {done && seeingMap && (
+                  <button onClick={() => setSeeingMap(false)}>
+                    Show results
+                  </button>
+                )}
+                <button onClick={() => setPicking(true)}>Practice room</button>
+              </>
             )
           )}
         </footer>
