@@ -154,26 +154,43 @@ main[data-twist='boss'] {
 
 /* ---------- Header ---------- */
 
+/* Three columns: gold left, room centre, hearts right; the sides share the leftover width. */
 header {
-  width: var(--board);
-  display: flex;
-  justify-content: space-between;
+  width: min(calc(100vw - 20px), 440px);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
+  gap: 6px;
+}
+
+.hud-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
 }
 
 .title {
-  flex: 1;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   min-width: 0;
-  margin-left: 6px;
+  text-align: center;
+}
+
+header h1 {
+  font-size: clamp(15px, 4.6vw, 21px);
+  white-space: nowrap;
+}
+
+header .hearts {
+  justify-self: end;
 }
 
 button.me:not(.tile) {
   flex: none;
-  width: 42px;
-  height: 42px;
+  width: clamp(32px, 9vw, 42px);
+  height: clamp(32px, 9vw, 42px);
   padding: 2px;
   border-radius: 50%;
 }
@@ -219,7 +236,7 @@ h2 {
 .twist {
   white-space: nowrap;
   font-family: var(--display);
-  font-size: 11px;
+  font-size: clamp(8.5px, 2.6vw, 11px);
   color: var(--torch);
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -241,8 +258,8 @@ h2 {
 }
 
 .carried .art {
-  width: 22px;
-  height: 22px;
+  width: clamp(18px, 5vw, 22px);
+  height: clamp(18px, 5vw, 22px);
 }
 
 .hearts {
@@ -251,8 +268,8 @@ h2 {
 }
 
 .heart {
-  width: 22px;
-  height: 22px;
+  width: clamp(15px, 4.6vw, 22px);
+  height: clamp(15px, 4.6vw, 22px);
   filter: drop-shadow(0 1px 1px #000);
 }
 
@@ -262,8 +279,8 @@ h2 {
 }
 
 main.wide .heart {
-  width: 18px;
-  height: 18px;
+  width: clamp(12px, 3.6vw, 18px);
+  height: clamp(12px, 3.6vw, 18px);
 }
 
 main.wide .hearts {
@@ -540,12 +557,41 @@ button:focus-visible {
 .heroes {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 720px);
   margin: auto 0;
 }
 
+.heroes h2 {
+  margin: 0;
+}
+
+.heroes .hint {
+  margin: 0;
+  max-width: 320px;
+}
+
+/* Wide screens: the two elements side by side. */
+.heroes .sides {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  align-items: center;
+}
+
+@media (min-width: 560px) {
+  .heroes .sides {
+    flex-direction: row;
+    justify-content: center;
+  }
+}
+
 .heroes .side {
-  padding: 10px;
+  box-sizing: border-box;
+  width: min(100%, 320px);
+  padding: 6px 8px 8px;
   border-radius: 12px;
   border: 1px solid #4a3e33;
   background: rgba(0, 0, 0, 0.3);
@@ -597,62 +643,112 @@ button.hero:not(.tile) {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  width: 112px;
-  padding: 8px 6px;
+  flex: 1;
+  max-width: 130px;
+  padding: 6px 4px;
 }
 
+/* Shrinks on short screens so the whole picker fits without scrolling. */
 button.hero .art {
-  width: 70px;
-  height: 116px;
+  width: auto;
+  height: clamp(64px, calc((100dvh - 300px) / 2.6), 116px);
   filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.7));
 }
 
-button.hero.picked,
-button.pour.picked {
+button.hero.picked {
   border-color: var(--gold);
   box-shadow: 0 0 0 2px var(--gold), 0 0 16px rgba(255, 209, 102, 0.35);
 }
 
+/* The pool pop-up after escaping: a card over the dimmed map. */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(2px);
+}
+
+.sheet {
+  box-sizing: border-box;
+  width: min(100%, 380px);
+  padding: 16px 14px 14px;
+  border-radius: 14px;
+  border: 1px solid #6b5a46;
+  background: linear-gradient(#2c241d, #1a1511);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7);
+  text-align: center;
+}
+
+.sheet h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+
+.sheet p {
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+
 .pours {
-  width: var(--board);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: 8px;
 }
 
 button.pour:not(.tile) {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 4px 6px;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 4px 8px;
   font-family: var(--text);
   font-weight: 400;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0;
-  text-align: left;
-  line-height: 1.15;
+  line-height: 1.2;
 }
 
 button.pour .art {
-  flex: none;
-  width: 26px;
-  height: 26px;
+  width: min(56px, 14vw);
+  height: min(56px, 14vw);
+  margin-bottom: 4px;
 }
 
 button.pour b {
-  display: block;
   font-family: var(--display);
-  font-size: 12px;
+  font-size: 14px;
+  color: var(--gold);
+}
+
+button.pour span {
+  color: var(--parchment);
 }
 
 button.pour em {
-  display: block;
-  color: var(--gold);
+  font-size: 11px;
+  color: var(--stone-400);
 }
 
 button.pour:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+button.link.inline:not(.tile) {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  font-family: var(--text);
+  font-size: inherit;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--gold);
 }
 
 /* ---------- Buttons ---------- */

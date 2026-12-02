@@ -2,11 +2,35 @@ import './index.css';
 
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { Element, Hero, MoveEvent, RunView, TrapKind, Twist } from '../shared/game';
-import { ELEMENTS, HEROES, heroName, kindOf, POOL_COST, TWISTS, WEEK } from '../shared/game';
+import type {
+  Element,
+  Hero,
+  MoveEvent,
+  RunView,
+  TrapKind,
+  Twist,
+} from '../shared/game';
+import {
+  ELEMENTS,
+  HEROES,
+  heroName,
+  kindOf,
+  POOL_COST,
+  TWISTS,
+  WEEK,
+} from '../shared/game';
 import type { DailyState } from '../shared/api';
 import { Board } from './Board';
-import { Coin, Door, Heart, Hero as HeroArt, HeroPose, Pool, Skull, Torch } from './art';
+import {
+  Coin,
+  Door,
+  Heart,
+  Hero as HeroArt,
+  HeroPose,
+  Pool,
+  Skull,
+  Torch,
+} from './art';
 import { useRoom } from './useRoom';
 
 const HIT: Record<TrapKind, string> = {
@@ -19,10 +43,15 @@ const HIT: Record<TrapKind, string> = {
 /** The pool that can't hurt this element. */
 const SAFE: Record<Element, TrapKind> = { pyr: 'lava', hydor: 'water' };
 
-function message(run: RunView, event: MoveEvent | null, hero: Hero): string {
+function message(
+  run: RunView,
+  event: MoveEvent | null,
+  hero: Hero,
+  pour: TrapKind
+): string {
   const { word } = HEROES[hero.element];
   if (run.phase === 'place') {
-    return 'You made it out. Pick a pool, then tap any dashed tile to pour it.';
+    return `Tap any dashed tile to hide your ${pour} there.`;
   }
   if (run.phase === 'done') {
     if (!run.escaped) return 'The room got you. Your gold stays on the floor.';
@@ -64,35 +93,45 @@ function message(run: RunView, event: MoveEvent | null, hero: Hero): string {
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-const HeroPicker = ({ current, onPick }: { current: Hero | null; onPick: (hero: Hero) => void }) => (
+const HeroPicker = ({
+  current,
+  onPick,
+}: {
+  current: Hero | null;
+  onPick: (hero: Hero) => void;
+}) => (
   <div className="heroes">
     <h2>Choose your element</h2>
     <p className="hint">
-      Lava can't hurt Pyr. Water can't hurt Hydor. Poison and tar catch everyone.
+      Lava can't hurt Pyr. Water can't hurt Hydor. Poison and tar catch
+      everyone.
     </p>
-    {ELEMENTS.map((element) => (
-      <div key={element} className={`side ${element}`}>
-        <h3>
-          {HEROES[element].word} <small>({HEROES[element].meaning})</small>
-        </h3>
-        <div>
-          {(['girl', 'boy'] as const).map((look) => {
-            const hero = { element, look };
-            const picked = current?.element === element && current.look === look;
-            return (
-              <button
-                key={look}
-                className={picked ? 'hero picked' : 'hero'}
-                onClick={() => onPick(hero)}
-              >
-                <HeroArt hero={hero} />
-                {heroName(hero)}
-              </button>
-            );
-          })}
+    <div className="sides">
+      {ELEMENTS.map((element) => (
+        <div key={element} className={`side ${element}`}>
+          <h3>
+            {HEROES[element].word} <small>({HEROES[element].meaning})</small>
+          </h3>
+          <div>
+            {(['girl', 'boy'] as const).map((look) => {
+              const hero = { element, look };
+              const picked =
+                current?.element === element && current.look === look;
+              return (
+                <button
+                  key={look}
+                  className={picked ? 'hero picked' : 'hero'}
+                  onClick={() => onPick(hero)}
+                >
+                  <HeroArt hero={hero} />
+                  {heroName(hero)}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
-    ))}
+      ))}
+    </div>
   </div>
 );
 
@@ -103,36 +142,44 @@ const POUR_NOTE: Record<TrapKind, string> = {
   water: 'catches Pyr',
 };
 
-const PourPicker = ({
+/** After escaping: a pop-up over the map to pick the pool you'll leave behind. */
+const PourSheet = ({
   run,
-  pour,
   onPick,
 }: {
   run: RunView;
-  pour: TrapKind;
   onPick: (kind: TrapKind) => void;
 }) => (
-  <div className="pours" role="radiogroup" aria-label="Pool to pour">
-    {(['tar', 'lava', 'water'] as const).map((kind) => {
-      const open = run.pourable.includes(kind);
-      return (
-        <button
-          key={kind}
-          role="radio"
-          aria-checked={pour === kind}
-          className={pour === kind ? 'pour picked' : 'pour'}
-          disabled={!open}
-          onClick={() => onPick(kind)}
-        >
-          <Pool kind={kind} />
-          <span>
-            <b>{capital(kind)}</b>
-            {POUR_NOTE[kind]}
-            {kind !== 'tar' && <em>{open ? 'unlocked' : `needs ${POOL_COST} gold`}</em>}
-          </span>
-        </button>
-      );
-    })}
+  <div className="sheet-backdrop">
+    <div
+      className="sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pour-title"
+    >
+      <h2 id="pour-title">You made it out!</h2>
+      <p>Pick a pool to hide for the next players.</p>
+      <div className="pours">
+        {(['tar', 'lava', 'water'] as const).map((kind) => {
+          const open = run.pourable.includes(kind);
+          return (
+            <button
+              key={kind}
+              className="pour"
+              disabled={!open}
+              onClick={() => onPick(kind)}
+            >
+              <Pool kind={kind} />
+              <b>{capital(kind)}</b>
+              <span>{POUR_NOTE[kind]}</span>
+              {kind !== 'tar' && (
+                <em>{open ? 'unlocked' : `needs ${POOL_COST} gold`}</em>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   </div>
 );
 type ResultsProps = {
@@ -196,7 +243,8 @@ const Results = ({ daily, run, hero, onShare }: ResultsProps) => {
         <p className="hint">
           {explain && 'Skulls mark where people died today. '}
           Deadliest tile: row {Math.floor(worst.tile / run.width) + 1}, column{' '}
-          {(worst.tile % run.width) + 1} ({worst.count === 1 ? '1 death' : `${worst.count} deaths`}).
+          {(worst.tile % run.width) + 1} (
+          {worst.count === 1 ? '1 death' : `${worst.count} deaths`}).
         </p>
       )}
       {daily.shareText &&
@@ -229,7 +277,8 @@ const Results = ({ daily, run, hero, onShare }: ResultsProps) => {
             )}
             {richest.length > 0 && (
               <p className="trappers">
-                Richest: {richest.map((r) => `u/${r.name} (${r.gold})`).join(' · ')}
+                Richest:{' '}
+                {richest.map((r) => `u/${r.name} (${r.gold})`).join(' · ')}
               </p>
             )}
           </div>
@@ -260,6 +309,7 @@ const Game = () => {
   const [picking, setPicking] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [pour, setPour] = useState<TrapKind>('tar');
+  const [chosenAt, setChosenAt] = useState<string | null>(null);
 
   if (!daily) {
     return (
@@ -273,6 +323,11 @@ const Game = () => {
   const twist = run?.twist ?? daily.twist;
   // Out of today's room: the results go above the board, so nothing needs scrolling.
   const done = !isPractice && run?.phase === 'done';
+  // The pool pop-up shows once per escape, until a pool is picked.
+  const placeKey = run
+    ? `${isPractice ? 'practice' : 'daily'}-${run.moves}`
+    : '';
+  const poured: TrapKind = run?.pourable.includes(pour) ? pour : 'tar';
   const info = TWISTS[twist];
   const pick = (t: Twist) => {
     setPicking(false);
@@ -290,7 +345,9 @@ const Game = () => {
           }}
         />
         {hero && run && run.moves > 0 && run.phase === 'walk' && (
-          <p className="hint">Your new character starts with tomorrow's room.</p>
+          <p className="hint">
+            Your new character starts with tomorrow's room.
+          </p>
         )}
       </main>
     );
@@ -299,12 +356,29 @@ const Game = () => {
   return (
     <main
       data-twist={twist}
-      className={[run && run.width > 5 ? 'wide' : '', done ? 'done' : ''].join(' ')}
+      className={[run && run.width > 5 ? 'wide' : '', done ? 'done' : ''].join(
+        ' '
+      )}
     >
+      {/* Gold top left, the room in the middle, hearts top right. */}
       <header>
-        <button className="me" onClick={() => setChoosing(true)} aria-label={`Playing as ${heroName(hero)}. Change character`}>
-          <HeroArt hero={hero} />
-        </button>
+        <div className="hud-left">
+          <button
+            className="me"
+            onClick={() => setChoosing(true)}
+            aria-label={`Playing as ${heroName(hero)}. Change character`}
+          >
+            <HeroArt hero={hero} />
+          </button>
+          {run && (
+            <span
+              className="carried"
+              aria-label={`${run.carried} gold carried`}
+            >
+              <Coin /> {run.carried}
+            </span>
+          )}
+        </div>
         <div className="title">
           <h1>{isPractice ? 'Practice' : `Room #${daily.room}`}</h1>
           <span className="twist">
@@ -312,18 +386,15 @@ const Game = () => {
             {info.name}
           </span>
         </div>
-        {run && (
-          <div className="status">
-            <span className="carried" aria-label={`${run.carried} gold carried`}>
-              <Coin /> {run.carried}
-            </span>
-            <span className="hearts" aria-label={`${run.lives} lives left`}>
-              {[...Array(run.maxLives).keys()].map((i) => (
-                <Heart key={i} full={i < run.lives} />
-              ))}
-            </span>
-          </div>
-        )}
+        <span
+          className="hearts"
+          aria-label={run ? `${run.lives} lives left` : undefined}
+        >
+          {run &&
+            [...Array(run.maxLives).keys()].map((i) => (
+              <Heart key={i} full={i < run.lives} />
+            ))}
+        </span>
       </header>
       {!isPractice && daily.caughtSince > 0 && (
         <p className="notice" role="status">
@@ -334,7 +405,12 @@ const Game = () => {
       {!done && <p className="rule">{info.rule}</p>}
 
       {done && run && (
-        <Results daily={daily} run={run} hero={hero} onShare={() => void room.share()} />
+        <Results
+          daily={daily}
+          run={run}
+          hero={hero}
+          onShare={() => void room.share()}
+        />
       )}
 
       {run ? (
@@ -345,14 +421,24 @@ const Game = () => {
               className={`message ${event?.kind === 'hit' || event?.kind === 'fall' ? 'ouch' : ''}`}
               role="status"
             >
-              {error ?? message(run, event, hero)}
+              {error ?? message(run, event, hero, poured)}{' '}
+              {run.phase === 'place' && (
+                <button
+                  className="link inline"
+                  onClick={() => setChosenAt(null)}
+                >
+                  Change pool
+                </button>
+              )}
             </p>
           )}
-          {run.phase === 'place' && (
-            <PourPicker
+          {run.phase === 'place' && chosenAt !== placeKey && (
+            <PourSheet
               run={run}
-              pour={run.pourable.includes(pour) ? pour : 'tar'}
-              onPick={setPour}
+              onPick={(kind) => {
+                setPour(kind);
+                setChosenAt(placeKey);
+              }}
             />
           )}
           <Board
@@ -360,7 +446,7 @@ const Game = () => {
             hero={hero}
             avatars={daily.avatars}
             deaths={isPractice ? [] : daily.deaths}
-            onTile={(tile) => room.tap(tile, run.pourable.includes(pour) ? pour : 'tar')}
+            onTile={(tile) => room.tap(tile, poured)}
           />
         </>
       ) : (
@@ -368,7 +454,6 @@ const Game = () => {
           Log in to Reddit to play today's room. You can still practise.
         </p>
       )}
-
 
       {picking ? (
         <Picker onPick={pick} />
