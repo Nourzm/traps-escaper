@@ -244,6 +244,8 @@ void test('escape, set a trap, catch the next player and share once', async () =
   assert.deepEqual(walking.deaths, []);
   assert.deepEqual((await getState(store, NOW, null, { peek: true })).deaths, []);
   assert.equal(state.totalCaught, 1);
+  assert.equal(state.caughtSince, 1, 'told about the catch once');
+  assert.equal((await getState(store, NOW, ada)).caughtSince, 0, 'and not again');
   assert.deepEqual(state.trappers, [{ name: 'ada', caught: 1 }]);
 
   assert.match((await claimShare(store, NOW, ada))!, /Gold rush.*escaped/);

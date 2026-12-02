@@ -52,6 +52,19 @@ main {
   text-align: center;
 }
 
+/* After the run the results sit above the board; the board shrinks so both fit. */
+main.done .board {
+  width: min(calc(100vw - 32px), calc((100dvh - 470px) * 5 / 7), 360px);
+}
+
+main.done.wide .board {
+  width: min(calc(100vw - 32px), calc((100dvh - 470px) * 7 / 9), 400px);
+}
+
+main.done .results {
+  width: min(calc(100vw - 32px), 360px);
+}
+
 main.wide {
   --board: min(calc(100vw - 32px), calc((100dvh - 215px) * 7 / 9), 400px);
 }
@@ -720,27 +733,58 @@ footer {
 /* The hero cheers or sulks beside the verdict. */
 .verdict {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
   gap: 12px;
-  margin-top: -64px;
+  margin: -4px 0 4px;
 }
 
 .verdict .pose {
   width: auto;
-  height: 150px;
+  height: 104px;
+  margin-top: -30px;
   filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.8));
 }
 
 .verdict h2 {
   font-size: 20px;
-  margin: 40px 0 0;
+  margin: 0 0 18px;
+}
+
+/* News when you come back: your traps caught someone. */
+.notice {
+  width: var(--board);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(214, 70, 60, 0.6);
+  background: rgba(40, 10, 10, 0.85);
+  color: var(--parchment);
+  font-size: 14px;
+}
+
+.boards {
+  margin-top: 4px;
+}
+
+button.link:not(.tile) {
+  display: block;
+  margin: 6px auto 0;
+  padding: 2px 6px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--stone-400);
+  font-size: 12px;
+  text-decoration: underline;
 }
 
 .results {
   width: var(--board);
   box-sizing: border-box;
-  padding: 12px;
+  margin-top: 26px;
+  padding: 10px 12px;
   font-size: 14px;
   border-radius: 12px;
   border: 1px solid #5a4c3f;

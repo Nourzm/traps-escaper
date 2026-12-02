@@ -1,6 +1,6 @@
 import './index.css';
 
-import { StrictMode, useState } from 'react';
+import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Element, Hero, MoveEvent, RunView, TrapKind, Twist } from '../shared/game';
 import { ELEMENTS, HEROES, heroName, kindOf, POOL_COST, TWISTS, WEEK } from '../shared/game';
@@ -142,23 +142,38 @@ type ResultsProps = {
   onShare: () => void;
 };
 
+/** Explain the skulls on the death map only for a player's first few results. */
+const SKULL_HINTS = 3;
+const readSkullHints = () => {
+  try {
+    return Number(localStorage.getItem('lat-skull-hints') ?? 0);
+  } catch {
+    return 0;
+  }
+};
+
 const Results = ({ daily, run, hero, onShare }: ResultsProps) => {
   const [confirming, setConfirming] = useState(false);
+  const [boards, setBoards] = useState(false);
+  const [explain] = useState(() => readSkullHints() < SKULL_HINTS);
   const { stats, trappers, richest, deaths } = daily;
   const worst = deaths[0];
+
+  useEffect(() => {
+    if (!explain || !worst) return;
+    try {
+      localStorage.setItem('lat-skull-hints', String(readSkullHints() + 1));
+    } catch {
+      // Private mode: the hint just keeps showing.
+    }
+  }, [explain, worst]);
+
   return (
     <div className="results">
       <div className="verdict">
         <HeroPose hero={hero} mood={run.escaped ? 'happy' : 'sad'} />
         <h2>{run.escaped ? 'You escaped' : 'The room got you'}</h2>
       </div>
-      {worst && (
-        <p className="hint">
-          The skulls on the board show where everyone died today. Deadliest tile: row{' '}
-          {Math.floor(worst.tile / run.width) + 1}, column {(worst.tile % run.width) + 1},{' '}
-          {worst.count === 1 ? '1 death' : `${worst.count} deaths`}.
-        </p>
-      )}
       <div className="stats">
         <span>
           <Door />
@@ -177,27 +192,17 @@ const Results = ({ daily, run, hero, onShare }: ResultsProps) => {
           <b>{daily.streak}</b> day streak
         </span>
       </div>
-      <p>Your traps have caught {daily.totalCaught} explorers so far.</p>
-      {trappers.length > 0 && (
-        <p className="trappers">
-          Deadliest today:{' '}
-          {trappers
-            .slice(0, 3)
-            .map((t) => `u/${t.name} (${t.caught})`)
-            .join(' · ')}
-        </p>
-      )}
-      {richest.length > 0 && (
-        <p className="trappers">
-          Richest today:{' '}
-          {richest.map((r) => `u/${r.name} (${r.gold})`).join(' · ')}
+      {worst && (
+        <p className="hint">
+          {explain && 'Skulls mark where people died today. '}
+          Deadliest tile: row {Math.floor(worst.tile / run.width) + 1}, column{' '}
+          {(worst.tile % run.width) + 1} ({worst.count === 1 ? '1 death' : `${worst.count} deaths`}).
         </p>
       )}
       {daily.shareText &&
         !daily.shared &&
         (confirming ? (
           <div className="confirm">
-            <p>This comment will be posted:</p>
             <blockquote>{daily.shareText}</blockquote>
             <button className="primary" onClick={onShare}>
               Post comment
@@ -210,14 +215,32 @@ const Results = ({ daily, run, hero, onShare }: ResultsProps) => {
           </button>
         ))}
       {daily.shared && <p>Posted. See you in the comments.</p>}
-      <p className="hint">
-        Tomorrow: {TWISTS[WEEK[(WEEK.indexOf(daily.twist) + 1) % 7]!].name}. A
-        new room opens at 00:00 UTC.
-      </p>
+      {(trappers.length > 0 || richest.length > 0) &&
+        (boards ? (
+          <div className="boards">
+            {trappers.length > 0 && (
+              <p className="trappers">
+                Deadliest trappers:{' '}
+                {trappers
+                  .slice(0, 3)
+                  .map((t) => `u/${t.name} (${t.caught})`)
+                  .join(' · ')}
+              </p>
+            )}
+            {richest.length > 0 && (
+              <p className="trappers">
+                Richest: {richest.map((r) => `u/${r.name} (${r.gold})`).join(' · ')}
+              </p>
+            )}
+          </div>
+        ) : (
+          <button className="link" onClick={() => setBoards(true)}>
+            Today's best
+          </button>
+        ))}
     </div>
   );
 };
-
 const Picker = ({ onPick }: { onPick: (twist: Twist) => void }) => (
   <div className="picker">
     <p className="hint">Practise any day's room:</p>
@@ -248,6 +271,8 @@ const Game = () => {
   }
 
   const twist = run?.twist ?? daily.twist;
+  // Out of today's room: the results go above the board, so nothing needs scrolling.
+  const done = !isPractice && run?.phase === 'done';
   const info = TWISTS[twist];
   const pick = (t: Twist) => {
     setPicking(false);
@@ -272,7 +297,10 @@ const Game = () => {
   }
 
   return (
-    <main data-twist={twist} className={run && run.width > 5 ? 'wide' : ''}>
+    <main
+      data-twist={twist}
+      className={[run && run.width > 5 ? 'wide' : '', done ? 'done' : ''].join(' ')}
+    >
       <header>
         <button className="me" onClick={() => setChoosing(true)} aria-label={`Playing as ${heroName(hero)}. Change character`}>
           <HeroArt hero={hero} />
@@ -297,17 +325,29 @@ const Game = () => {
           </div>
         )}
       </header>
-      <p className="rule">{info.rule}</p>
+      {!isPractice && daily.caughtSince > 0 && (
+        <p className="notice" role="status">
+          While you were away, your traps caught {daily.caughtSince}{' '}
+          {daily.caughtSince === 1 ? 'explorer' : 'explorers'}.
+        </p>
+      )}
+      {!done && <p className="rule">{info.rule}</p>}
+
+      {done && run && (
+        <Results daily={daily} run={run} hero={hero} onShare={() => void room.share()} />
+      )}
 
       {run ? (
         <>
-          <p
-            key={`${run.moves}-${run.phase}`}
-            className={`message ${event?.kind === 'hit' || event?.kind === 'fall' ? 'ouch' : ''}`}
-            role="status"
-          >
-            {error ?? message(run, event, hero)}
-          </p>
+          {!done && (
+            <p
+              key={`${run.moves}-${run.phase}`}
+              className={`message ${event?.kind === 'hit' || event?.kind === 'fall' ? 'ouch' : ''}`}
+              role="status"
+            >
+              {error ?? message(run, event, hero)}
+            </p>
+          )}
           {run.phase === 'place' && (
             <PourPicker
               run={run}
@@ -329,9 +369,6 @@ const Game = () => {
         </p>
       )}
 
-      {!isPractice && run?.phase === 'done' && (
-        <Results daily={daily} run={run} hero={hero} onShare={() => void room.share()} />
-      )}
 
       {picking ? (
         <Picker onPick={pick} />

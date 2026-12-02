@@ -258,9 +258,19 @@ export async function getState(
     player ? store.hGet(keys.shared(room), player.id) : undefined,
     player ? heroOf(store, player.id) : null,
   ]);
+  // News for when you come back: catches since you were last told.
+  let caughtSince = 0;
+  if (player && !peek) {
+    const told = Number((await store.hGet(keys.user(player.id), 'toldCaught')) ?? 0);
+    caughtSince = Math.max(0, Number(totalCaught ?? 0) - told);
+    if (caughtSince > 0) {
+      await store.hSet(keys.user(player.id), 'toldCaught', String(totalCaught));
+    }
+  }
   return {
     room,
     twist: twistFor(room),
+    caughtSince,
     loggedIn: player !== null,
     username: player?.name ?? null,
     hero,

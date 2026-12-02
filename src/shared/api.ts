@@ -21,6 +21,8 @@ export type DailyState = {
   streak: number;
   /** How many explorers the player's own traps have caught, all time. */
   totalCaught: number;
+  /** Catches since the player was last told, reported once when they come back. */
+  caughtSince: number;
   trappers: Trapper[];
   /** Most gold carried out today. */
   richest: { name: string; gold: number }[];

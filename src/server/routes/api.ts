@@ -45,7 +45,8 @@ async function stateFor(
 async function updateFlair(player: Player) {
   const { subredditName } = context;
   if (!subredditName) return;
-  const state = await getState(store, Date.now(), player);
+  // Peek: reading for the flair must not use up the "your traps caught" notice.
+  const state = await getState(store, Date.now(), player, { peek: true });
   try {
     await reddit.setUserFlair({
       subredditName,
