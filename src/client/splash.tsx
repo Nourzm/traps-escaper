@@ -35,11 +35,6 @@ const Splash = () => {
           <span>{TWISTS[daily.twist].rule}</span>
         </p>
       )}
-      {/* The door and the poison pool are painted into the background, between the two. */}
-      <div className="crest">
-        <Hero hero={{ element: 'pyr', look: 'girl' }} />
-        <Hero hero={{ element: 'hydor', look: 'boy' }} />
-      </div>
       {played ? (
         <button className="primary" onClick={open}>
           See how it went
@@ -50,6 +45,12 @@ const Splash = () => {
         </button>
       )}
       {daily && daily.streak > 0 && <p className="hint">Your streak: {daily.streak}</p>}
+      {/* Last, so they fill only the space left under the button. The door and the
+          poison pool are painted into the background, between the two. */}
+      <div className="crest">
+        <Hero hero={{ element: 'pyr', look: 'girl' }} />
+        <Hero hero={{ element: 'hydor', look: 'boy' }} />
+      </div>
     </main>
   );
 };
