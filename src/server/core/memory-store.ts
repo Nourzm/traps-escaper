@@ -38,5 +38,11 @@ export function memoryStore(): Store {
         .slice(0, count)
         .map(([member, score]) => ({ member, score })),
     expire: async () => {},
+    del: async (key) => {
+      strings.delete(key);
+      hashes.delete(key);
+      sets.delete(key);
+    },
+    hDel: async (key, field) => void hash(key).delete(field),
   };
 }

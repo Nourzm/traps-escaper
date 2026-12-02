@@ -23,6 +23,7 @@ import {
   claimShare,
   getState,
   move,
+  resetRun,
   place,
   roomNumber,
   roomOf,
@@ -210,6 +211,17 @@ void test('hidden traps are not sent to the player while walking', async () => {
   assert.equal(view.graves.length, 0);
   assert.equal(state.twist, 'gold');
   assert.equal(state.stats.players, 0, 'looking is not playing');
+});
+
+void test('a moderator reset gives a fresh run in the same room', async () => {
+  const store = memoryStore();
+  await escape(store, ada);
+  assert.equal((await getState(store, NOW, ada)).run?.phase, 'place');
+  await resetRun(store, NOW, ada);
+  const state = await getState(store, NOW, ada);
+  assert.equal(state.run?.phase, 'walk');
+  assert.equal(state.run?.moves, 0);
+  assert.equal(state.shared, false);
 });
 
 void test('escape, set a trap, catch the next player and share once', async () => {

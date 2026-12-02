@@ -13,4 +13,6 @@ export type Store = {
   /** Highest scores first. */
   zTop(key: string, count: number): Promise<{ member: string; score: number }[]>;
   expire(key: string, seconds: number): Promise<void>;
+  del(key: string): Promise<void>;
+  hDel(key: string, field: string): Promise<void>;
 };

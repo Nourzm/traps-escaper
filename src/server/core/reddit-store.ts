@@ -25,4 +25,10 @@ export const redditStore: Store = {
   expire: async (key, seconds) => {
     await redis.expire(key, seconds);
   },
+  del: async (key) => {
+    await redis.del(key);
+  },
+  hDel: async (key, field) => {
+    await redis.hDel(key, [field]);
+  },
 };

@@ -33,6 +33,13 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-create"
+      },
+      {
+        "label": "Reset my run today (testing)",
+        "description": "Leave a Trap: play today's room again",
+        "location": "post",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/reset-run"
       }
     ]
   },

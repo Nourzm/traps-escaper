@@ -348,6 +348,17 @@ export async function place(
   return true;
 }
 
+/**
+ * For moderators testing their game: forget a player's run in today's room,
+ * with their trap and their comment, so they can play it again from the start.
+ */
+export async function resetRun(store: Store, now: number, player: Player) {
+  const room = roomNumber(now);
+  await store.del(keys.run(room, player.id));
+  await store.hDel(keys.traps(room), player.id);
+  await store.hDel(keys.shared(room), player.id);
+}
+
 /** Claims the one result comment a player may post per room. */
 export async function claimShare(
   store: Store,
