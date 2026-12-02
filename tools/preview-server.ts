@@ -131,7 +131,29 @@ createServer(async (req, res) => {
       console.log(`[would post comment] ${text}`);
       return json(await getState(store, now, player));
     }
+    // Outside Reddit nothing answers the feed card's "open the game" request,
+    // so in the preview a tap on its button just opens the game page instead.
+    if (url.pathname === '/__preview-splash.js') {
+      res.writeHead(200, { 'content-type': 'text/javascript' });
+      res.end(
+        `document.addEventListener('click', (e) => {
+          if (!(e.target instanceof Element) || !e.target.closest('button')) return;
+          e.stopPropagation();
+          location.href = '/game.html' + location.search;
+        }, true);`
+      );
+      return;
+    }
     const file = join(root, url.pathname === '/' ? 'game.html' : url.pathname);
+    if (url.pathname === '/splash.html') {
+      const html = (await readFile(file, 'utf8')).replace(
+        '</body>',
+        '<script src="/__preview-splash.js"></script></body>'
+      );
+      res.writeHead(200, { 'content-type': 'text/html' });
+      res.end(html);
+      return;
+    }
     const data = await readFile(file);
     res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
     res.end(data);
