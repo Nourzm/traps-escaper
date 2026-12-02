@@ -105,19 +105,52 @@ function noise(
   src.start(at);
 }
 
+/** Notes of an old Greek-sounding scale (D, E, G, A); each tap picks one. */
+const LYRE = [293.66, 329.63, 392, 440];
+const strings = new Map<number, AudioBuffer>();
+
+/**
+ * A plucked string (Karplus-Strong): a burst of noise fed round a short delay
+ * loop that softens each pass, like a string settling after it is plucked.
+ */
+function pluck(a: AudioContext, at: number, freq: number, volume: number) {
+  let buffer = strings.get(freq);
+  if (!buffer) {
+    const length = Math.ceil(a.sampleRate * 0.9);
+    buffer = a.createBuffer(1, length, a.sampleRate);
+    const out = buffer.getChannelData(0);
+    const period = Math.round(a.sampleRate / freq);
+    for (let i = 0; i < period; i++) out[i] = Math.random() * 2 - 1;
+    for (let i = period; i < length; i++) {
+      out[i] =
+        0.996 *
+        0.5 *
+        (out[i - period]! + out[i - period - 1 >= 0 ? i - period - 1 : 0]!);
+    }
+    strings.set(freq, buffer);
+  }
+  const src = a.createBufferSource();
+  src.buffer = buffer;
+  // Take off the scratchy top, like gut strings.
+  const filter = a.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = 2600;
+  const gain = a.createGain();
+  gain.gain.setValueAtTime(volume, at);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.9);
+  src.connect(filter).connect(gain).connect(a.destination);
+  src.start(at);
+}
+
 export function play(sound: Sound) {
   const a = audio();
   if (!a) return;
   const t = a.currentTime + 0.01;
   switch (sound) {
     case 'tap':
-      tone(a, t, {
-        freq: 520,
-        to: 380,
-        length: 0.07,
-        type: 'triangle',
-        volume: 0.12,
-      });
+      // A plucked lyre string over a soft tap on stone.
+      pluck(a, t, LYRE[Math.floor(Math.random() * LYRE.length)]!, 0.22);
+      noise(a, t, { length: 0.04, cutoff: 500, volume: 0.12 });
       break;
     case 'step':
       noise(a, t, { length: 0.09, cutoff: 700, volume: 0.35 });
