@@ -11,7 +11,8 @@ export type Sound =
   | 'fall'
   | 'death'
   | 'escape'
-  | 'pour';
+  | 'pour'
+  | 'swoosh';
 
 const KEY = 'lat-sound';
 let ctx: AudioContext | null = null;
@@ -32,8 +33,8 @@ export function setSoundOn(on: boolean) {
   }
 }
 
-function audio(): AudioContext | null {
-  if (!soundOn()) return null;
+/** The shared audio engine, created on the first tap. */
+function engine(): AudioContext | null {
   try {
     ctx ??= new AudioContext();
     if (ctx.state === 'suspended') void ctx.resume();
@@ -41,6 +42,10 @@ function audio(): AudioContext | null {
   } catch {
     return null;
   }
+}
+
+function audio(): AudioContext | null {
+  return soundOn() ? engine() : null;
 }
 
 /** One note: a wave that fades out, optionally sliding to another pitch. */
@@ -113,7 +118,13 @@ const strings = new Map<number, AudioBuffer>();
  * A plucked string (Karplus-Strong): a burst of noise fed round a short delay
  * loop that softens each pass, like a string settling after it is plucked.
  */
-function pluck(a: AudioContext, at: number, freq: number, volume: number) {
+function pluck(
+  a: AudioContext,
+  at: number,
+  freq: number,
+  volume: number,
+  out: AudioNode = a.destination
+) {
   let buffer = strings.get(freq);
   if (!buffer) {
     const length = Math.ceil(a.sampleRate * 0.9);
@@ -138,7 +149,7 @@ function pluck(a: AudioContext, at: number, freq: number, volume: number) {
   const gain = a.createGain();
   gain.gain.setValueAtTime(volume, at);
   gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.9);
-  src.connect(filter).connect(gain).connect(a.destination);
+  src.connect(filter).connect(gain).connect(out);
   src.start(at);
 }
 
@@ -218,6 +229,11 @@ export function play(sound: Sound) {
         })
       );
       break;
+    case 'swoosh':
+      noise(a, t, { length: 0.45, cutoff: 3000, to: 400, volume: 0.12 });
+      pluck(a, t + 0.12, LYRE[3]!, 0.12);
+      pluck(a, t + 0.2, LYRE[2]! * 2, 0.08);
+      break;
     case 'pour':
       for (let i = 0; i < 4; i++) {
         tone(a, t + i * 0.07, {
@@ -230,4 +246,123 @@ export function play(sound: Sound) {
       noise(a, t, { length: 0.35, cutoff: 900, volume: 0.15 });
       break;
   }
+}
+
+/* ---------- Music and wind ---------- */
+
+const MUSIC_KEY = 'lat-music';
+
+export function musicOn(): boolean {
+  try {
+    return localStorage.getItem(MUSIC_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+/** D Dorian, the old Greek-sounding mode, across two octaves. */
+const MODE = [
+  146.83, 164.81, 174.61, 196, 220, 246.94, 261.63, 293.66, 329.63, 349.23, 392,
+];
+
+let music: {
+  gain: GainNode;
+  timer: number;
+  sources: AudioScheduledSourceNode[];
+} | null = null;
+
+/**
+ * Starts the background loop: a lyre wandering slowly through the mode, a
+ * low drone, and wind. It runs quietly under the game until switched off.
+ */
+export function startMusic() {
+  if (music || !musicOn()) return;
+  const a = engine();
+  if (!a) return;
+  const gain = a.createGain();
+  gain.gain.setValueAtTime(0.0001, a.currentTime);
+  gain.gain.exponentialRampToValueAtTime(1, a.currentTime + 3);
+  gain.connect(a.destination);
+  const sources: AudioScheduledSourceNode[] = [];
+
+  // The drone: D and A, very low and soft.
+  for (const freq of [73.42, 110]) {
+    const osc = a.createOscillator();
+    const level = a.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = freq;
+    level.gain.value = 0.025;
+    osc.connect(level).connect(gain);
+    osc.start();
+    sources.push(osc);
+  }
+
+  // Wind: noise through a slowly moving band, rising and falling.
+  const seconds = 4;
+  const buffer = a.createBuffer(1, a.sampleRate * seconds, a.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const wind = a.createBufferSource();
+  wind.buffer = buffer;
+  wind.loop = true;
+  const band = a.createBiquadFilter();
+  band.type = 'bandpass';
+  band.frequency.value = 500;
+  band.Q.value = 0.7;
+  const gust = a.createOscillator();
+  const gustDepth = a.createGain();
+  gust.frequency.value = 0.07;
+  gustDepth.gain.value = 300;
+  gust.connect(gustDepth).connect(band.frequency);
+  const windLevel = a.createGain();
+  windLevel.gain.value = 0.035;
+  wind.connect(band).connect(windLevel).connect(gain);
+  wind.start();
+  gust.start();
+  sources.push(wind, gust);
+
+  // The lyre: one note every beat or two, stepping around the mode.
+  let at = a.currentTime + 1;
+  let step = 4;
+  const beat = 0.62;
+  const timer = window.setInterval(() => {
+    while (at < a.currentTime + 2) {
+      if (Math.random() < 0.78) {
+        step = Math.max(
+          0,
+          Math.min(
+            MODE.length - 1,
+            step + [-2, -1, -1, 1, 1, 2, 0][Math.floor(Math.random() * 7)]!
+          )
+        );
+        pluck(a, at, MODE[step]!, 0.09, gain);
+        // Now and then a fifth below, like a second string.
+        if (Math.random() < 0.25 && step >= 4)
+          pluck(a, at, MODE[step - 4]!, 0.05, gain);
+      }
+      at += beat * (Math.random() < 0.3 ? 2 : 1);
+    }
+  }, 500);
+  music = { gain, timer, sources };
+}
+
+export function setMusicOn(on: boolean) {
+  try {
+    localStorage.setItem(MUSIC_KEY, on ? 'on' : 'off');
+  } catch {
+    // Private mode: the choice lasts until the page closes.
+  }
+  if (on) {
+    startMusic();
+    return;
+  }
+  if (!music || !ctx) return;
+  const { gain, timer, sources } = music;
+  window.clearInterval(timer);
+  gain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.3);
+  window.setTimeout(() => {
+    sources.forEach((s) => s.stop());
+    gain.disconnect();
+  }, 1500);
+  music = null;
 }

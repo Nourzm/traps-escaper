@@ -1,7 +1,7 @@
 import './index.css';
 
 import { showToast } from '@devvit/web/client';
-import { StrictMode, useEffect, useState } from 'react';
+import { StrictMode, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type {
   Element,
@@ -32,7 +32,104 @@ import {
   Skull,
   Torch,
 } from './art';
-import { play, setSoundOn, soundOn, type Sound } from './sound';
+import {
+  musicOn,
+  play,
+  setMusicOn,
+  setSoundOn,
+  soundOn,
+  startMusic,
+  type Sound,
+} from './sound';
+
+/** A soft whoosh whenever the screen changes: a pop-up opens, a new room starts. */
+const Transition = ({ id }: { id: string }) => {
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    play('swoosh');
+  }, [id]);
+  return null;
+};
+
+const SpeakerIcon = ({ on }: { on: boolean }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
+    {on ? (
+      <path
+        d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"
+        stroke="currentColor"
+        strokeWidth="2"
+        fill="none"
+        strokeLinecap="round"
+      />
+    ) : (
+      <path
+        d="M16 9l6 6M22 9l-6 6"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    )}
+  </svg>
+);
+
+const MusicIcon = ({ on }: { on: boolean }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      d="M9 17V5l10-2v12"
+      stroke="currentColor"
+      strokeWidth="2"
+      fill="none"
+      strokeLinejoin="round"
+    />
+    <circle cx="6.5" cy="17.5" r="2.8" fill="currentColor" />
+    <circle cx="16.5" cy="15.5" r="2.8" fill="currentColor" />
+    {!on && (
+      <path
+        d="M3 3l18 18"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+    )}
+  </svg>
+);
+
+/** Two small switches: sound effects and music, each remembered on the device. */
+const AudioToggles = () => {
+  const [sound, setSound] = useState(soundOn);
+  const [music, setMusic] = useState(musicOn);
+  return (
+    <span className="audio-toggles">
+      <button
+        className={sound ? 'audio' : 'audio off'}
+        aria-pressed={sound}
+        aria-label={sound ? 'Sound effects on' : 'Sound effects off'}
+        onClick={() => {
+          setSoundOn(!sound);
+          setSound(!sound);
+        }}
+      >
+        <SpeakerIcon on={sound} />
+      </button>
+      <button
+        className={music ? 'audio' : 'audio off'}
+        aria-pressed={music}
+        aria-label={music ? 'Music on' : 'Music off'}
+        onClick={() => {
+          setMusicOn(!music);
+          setMusic(!music);
+        }}
+      >
+        <MusicIcon on={music} />
+      </button>
+    </span>
+  );
+};
 import { useRoom } from './useRoom';
 
 /** What each move sounds like. */
@@ -386,15 +483,18 @@ const Game = () => {
   const [pour, setPour] = useState<TrapKind>('tar');
   const [chosenAt, setChosenAt] = useState<string | null>(null);
   const [seeingMap, setSeeingMap] = useState(false);
-  const [sound, setSound] = useState(soundOn);
-
-  // Each move plays its sound; buttons give a soft click.
+  // Each move plays its sound; buttons give a soft pluck. The first tap
+  // anywhere starts the music (phones only allow audio after a tap).
   useEffect(() => {
     if (event) soundFor(event).forEach(play);
   }, [event]);
   useEffect(() => {
     const click = (e: MouseEvent) => {
-      if (e.target instanceof Element && e.target.closest('button:not(.tile)'))
+      startMusic();
+      if (
+        e.target instanceof Element &&
+        e.target.closest('button:not(.tile):not(.audio)')
+      )
         play('tap');
     };
     document.addEventListener('click', click, true);
@@ -428,6 +528,9 @@ const Game = () => {
   if (!hero) {
     return (
       <main data-twist={twist}>
+        <div className="audio-corner">
+          <AudioToggles />
+        </div>
         <HeroPicker current={hero} onPick={room.pickHero} />
       </main>
     );
@@ -446,7 +549,19 @@ const Game = () => {
               <Coin /> {run.carried}
             </span>
           )}
+          <AudioToggles />
         </div>
+        <Transition
+          id={
+            picking
+              ? 'practice-picker'
+              : run?.phase === 'place' && chosenAt !== placeKey
+                ? 'escaped'
+                : done && !seeingMap
+                  ? 'results'
+                  : `${isPractice ? 'practice' : 'room'}-${twist}`
+          }
+        />
         <div className="title">
           <h1>{isPractice ? 'Practice' : `Room #${daily.room}`}</h1>
           <span className="twist">
@@ -549,16 +664,6 @@ const Game = () => {
               </>
             )
           )}
-          <button
-            className="link"
-            aria-pressed={sound}
-            onClick={() => {
-              setSoundOn(!sound);
-              setSound(!sound);
-            }}
-          >
-            {sound ? 'Sound on' : 'Sound off'}
-          </button>
         </footer>
       )}
     </main>
