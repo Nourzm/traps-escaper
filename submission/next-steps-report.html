@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leave a Trap: next steps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+/*
+VOICE: a game studio's honest review sheet, warm and direct.
+IDEA: the page behaves like a carved stone tablet from the game, read top to bottom.
+PICTURE: the player's journey as a path of stations, each marked by how sure we are it works on Reddit.
+COLOUR and TYPE: the game's own: moss-black stone, gold, parchment; Cinzel titles, Lora text.
+LAYOUT: verdict and journey first, then comparisons, then a ranked plan; one column on phones.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#f3ead6,#11140e);--panel:light-dark(#fffaf0,#1b1f16);--ink:light-dark(#2a2116,#efe8d4);
+--soft:light-dark(#6b5a43,#b9ad8f);--gold:light-dark(#9a6a12,#e6b13a);--line:light-dark(#d9c9a6,#3a3a2a);
+--good:light-dark(#2f7d3a,#7ccf6f);--warn:light-dark(#a8670a,#f0b04a);--bad:light-dark(#b23a2a,#ff8a72)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Lora,Georgia,serif;overflow-x:clip}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;line-height:1.1;text-wrap:balance;margin:0 0 .5em;color:var(--gold)}
+h1{font-size:clamp(30px,6vw,48px)}h2{font-size:clamp(22px,3.6vw,30px);margin-top:.2em}h3{font-size:18px;color:var(--ink)}
+a{color:var(--gold)}
+.band{padding:clamp(26px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1040px;margin:0 auto}
+.lede{font-size:18px;max-width:68ch}
+.muted{color:var(--soft)}
+.scroll{display:flex;gap:18px;overflow-x:auto;padding:10px 0;font-size:14px;white-space:nowrap}
+.scroll a{flex:none;text-decoration:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card p{margin:.3em 0 0}
+.score{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pill{font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;white-space:nowrap;border:1px solid currentColor}
+.good{color:var(--good)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+/* The journey */
+.path{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;position:relative}
+.path::before{content:"";position:absolute;left:7%;right:7%;top:23px;height:3px;background:var(--line)}
+.path li{text-align:center;padding:0 4px;position:relative}
+.dot{width:48px;height:48px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;font:700 18px Cinzel,serif;background:var(--panel);border:3px solid currentColor}
+.path b{display:block;font-size:14px;line-height:1.25}
+.path span{display:block;font-size:13px;color:var(--soft);line-height:1.3;margin-top:4px}
+.key{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;margin-top:18px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:50%;border:3px solid currentColor;margin-right:6px;vertical-align:-1px}
+@media(max-width:760px){.path{grid-template-columns:1fr;gap:12px}.path::before{left:23px;right:auto;top:10px;bottom:10px;width:3px;height:auto}
+.path li{display:grid;grid-template-columns:48px 1fr;gap:0 14px;text-align:left;align-items:center}.dot{margin:0}.path li>div{grid-column:2}}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font-family:Cinzel,serif;font-size:14px;color:var(--gold)}
+tr:last-child td{border-bottom:0}
+td.n{white-space:nowrap}
+ol.plan{padding-left:1.3em}ol.plan li{margin:.5em 0}
+.tag{font-size:12.5px;font-weight:600;color:var(--soft);white-space:nowrap}
+.sources{font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600;color:var(--gold)}.stack td:empty{display:none}.stack tr{border-bottom:1px solid var(--line)}}
+@media(prefers-reduced-motion:no-preference){.dot{transition:transform .2s}.path li:hover .dot{transform:scale(1.08)}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+
+<header class="band"><div class="wrap">
+<h1>Leave a Trap is a real game now. What wins it is the last 10%.</h1>
+<p class="lede">The look, sound and loop are strong. The biggest gaps left are things judges meet first: getting into the subreddit, a result you can show off in the comments, and a Devpost page and video that still describe the old game. Here is where it stands on 3 December, five days before the 8 December deadline.</p>
+<nav class="scroll" aria-label="Sections"><a href="#journey">The journey</a><a href="#scores">Against the judging</a><a href="#others">What other games do</a><a href="#musts">Must do</a><a href="#adds">Worth adding</a><a href="#order">Suggested order</a><a href="#sources">Sources</a></nav>
+</div></header>
+
+<section class="band" id="journey" style="padding-top:0"><div class="wrap">
+<h2>A player's path, and how sure we are of each step</h2>
+<ol class="path">
+<li class="good"><span class="dot">1</span><div><b>Feed card</b><span>Seen on your phone</span></div></li>
+<li class="good"><span class="dot">2</span><div><b>Pick an element</b><span>Seen on your phone</span></div></li>
+<li class="good"><span class="dot">3</span><div><b>Walk the room</b><span>Played, sounds heard</span></div></li>
+<li class="warn"><span class="dot">4</span><div><b>Escape, pour a trap</b><span>New order not yet played on Reddit</span></div></li>
+<li class="warn"><span class="dot">5</span><div><b>Result card</b><span>Death map, faces untested with real players</span></div></li>
+<li class="warn"><span class="dot">6</span><div><b>Brag, flair</b><span>Comment posted once; flair never checked</span></div></li>
+<li class="bad"><span class="dot">7</span><div><b>Come back tomorrow</b><span>Daily post and "your traps caught" notice unchecked</span></div></li>
+</ol>
+<div class="key"><span class="good"><i></i>Checked on Reddit</span><span class="warn"><i></i>Built and checked locally only</span><span class="bad"><i></i>Not checked anywhere real</span></div>
+</div></section>
+
+<section class="band" id="scores"><div class="wrap">
+<h2>Against the four judging criteria</h2>
+<p class="muted">The four criteria carry equal weight. These are my honest reads, not scores the judges gave.</p>
+<div class="grid">
+<div class="card"><div class="score"><h3>Delightful UX</h3><span class="pill good">Strong</span></div>
+<p>Painted art, one-screen layouts down to 320 px, music and sounds, pop-ups in the right order. Missing: the hero jumps between tiles instead of walking, and there's no first-time "how to play".</p></div>
+<div class="card"><div class="score"><h3>Polish</h3><span class="pill warn">Good, unproven</span></div>
+<p>Judges score "close to publishable" and "self-explanatory from the demo post". Several Reddit-only paths have never been seen working (flair, daily post, snoovatars), and older iPhones may play the short sounds silently.</p></div>
+<div class="card"><div class="score"><h3>Reddit-y</h3><span class="pill warn">Good idea, thin surface</span></div>
+<p>Players' traps hurt other players, flair shows streaks, brag comments exist. But the brag is plain text, the feed card no longer shows any crowd activity, and nothing invites a reply.</p></div>
+<div class="card"><div class="score"><h3>Daily content</h3><span class="pill good">Strong</span></div>
+<p>A new room every day, a different twist for each weekday, and traps from yesterday's players. The weekly rhythm (Sunday's Hall of Trappers) could be louder: no weekly recap or tiers yet.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="others"><div class="wrap">
+<h2>What successful daily and Reddit games do that we don't yet</h2>
+<table class="stack">
+<thead><tr><th>They do</th><th>Seen in</th><th>Us today</th><th>Change</th></tr></thead>
+<tbody>
+<tr><td>A spoiler-free result you can paste, often called the main reason Wordle spread</td><td>Wordle and other NYT games</td><td>Brag comment is a plain sentence</td><td>Add a small tile row to the comment, such as stone, glow, skull, door, so the thread fills with comparable runs</td></tr>
+<tr><td>One puzzle a day, the same for everyone, so people talk about it</td><td>Wordle, Pixelary</td><td>Yes, plus weekday twists</td><td>Keep. Say it on the feed card: "Today's room, same for everyone"</td></tr>
+<tr><td>Streaks with a visible reward</td><td>Wordle, Duolingo</td><td>Streak in flair and on the result card</td><td>Flair tiers (Apprentice, Trapper, Master Trapper) at 3, 7 and 14 days</td></tr>
+<tr><td>Live crowd numbers before you play</td><td>Pixelary, built-in Reddit games</td><td>Removed from the feed card at your request</td><td>A single quiet line on the tablet, such as "41 explorers today, 17 escaped", is worth bringing back</td></tr>
+<tr><td>Daily, weekly and all-time leaderboards</td><td>Gridblink and other hackathon games</td><td>Today's best, behind a link</td><td>A weekly "Deadliest trapper" shown on Sunday's room and in a pinned comment</td></tr>
+<tr><td>Short sessions of about two minutes</td><td>Wordle</td><td>Yes</td><td>Keep</td></tr>
+<tr><td>Motion that makes taps feel good: hops, splashes, sparkles</td><td>Most top Reddit games</td><td>Shake on a hit only</td><td>Hero hops tile to tile, splash on a pool, sparkle on gold, phone buzz on a hit (Android)</td></tr>
+</tbody></table>
+</div></section>
+
+<section class="band" id="musts"><div class="wrap">
+<h2>Must do before you press Submit</h2>
+<p class="muted">Without these the entry can lose points, or judges may not be able to open the game at all.</p>
+<div class="grid">
+<div class="card"><h3>Let judges in</h3><p>The test subreddit is private. Make it public (it must stay under 200 members), or install devvit-dev-bot on it. Done in Mod Tools, Settings, Privacy. <span class="tag">You, 2 minutes</span></p></div>
+<div class="card"><h3>Prove the Reddit-only parts</h3><p>Use "Reset my run today" to replay. Check that the flair appears, faces show on the death map, the brag reads well in the thread, and tomorrow's room gets posted on its own at 00:05 UTC. <span class="tag">You on your phone, 15 minutes</span></p></div>
+<div class="card"><h3>Rewrite the Devpost draft</h3><p>It still describes graves, the old intro and the old look. It needs Pyr and Hydor, pools, the death map, the new order and the credits. <span class="tag">Me, 30 minutes</span></p></div>
+<div class="card"><h3>Re-script and record the video</h3><p>The script follows the old flow. I'd rewrite it shot by shot for the current game, under one minute; you record it on your phone. <span class="tag">Me 20 minutes, you 30</span></p></div>
+<div class="card"><h3>Pin a demo post, invite 2 friends</h3><p>Judges should open a room that already has player traps and skulls. Two real friends playing beats any amount of polish. <span class="tag">You</span></p></div>
+<div class="card"><h3>Make the repo public</h3><p>Optional but listed in the rules. It's still private; say yes and I'll push it as Nourzm. <span class="tag">Me, 5 minutes</span></p></div>
+</div>
+</div></section>
+
+<section class="band" id="adds"><div class="wrap">
+<h2>Worth adding, most impact first</h2>
+<table class="stack">
+<thead><tr><th>Change</th><th>Why it matters</th><th>Criteria</th><th>Effort</th></tr></thead>
+<tbody>
+<tr><td>Tile-row share in the brag comment</td><td>Turns every comment into a comparable, spoiler-free result; the most proven daily-game growth tool</td><td>Reddit-y, Daily</td><td class="n">2 hours</td></tr>
+<tr><td>First-time "how to play" in 3 cards</td><td>Judges must understand it from the post alone; today the rules hide in one long message</td><td>Polish, UX</td><td class="n">2 hours</td></tr>
+<tr><td>Hero hops between tiles; splash, sparkle, buzz</td><td>The game feels static at the exact moment players tap most</td><td>UX</td><td class="n">3 hours</td></tr>
+<tr><td>One crowd line back on the feed card</td><td>Shows a living community before anyone taps</td><td>Reddit-y</td><td class="n">30 minutes</td></tr>
+<tr><td>A pinned daily comment from the app</td><td>"Today: 41 explorers, deadliest trap u/x (9 caught)", updated through the day; gives the thread a centre</td><td>Reddit-y, Daily</td><td class="n">3 hours</td></tr>
+<tr><td>Flair tiers for streaks</td><td>A reason to come back tomorrow that others can see</td><td>Daily, Reddit-y</td><td class="n">1 hour</td></tr>
+<tr><td>MP3 copies of the short sounds</td><td>Older iPhones may not play OGG; a judge on one would hear only the music</td><td>Polish</td><td class="n">1 hour, needs a converter installed</td></tr>
+<tr><td>Load only today's room picture</td><td>All 7 backgrounds ship (about 0.5 MB); loading just today's helps slow phones</td><td>Polish</td><td class="n">1 hour</td></tr>
+</tbody></table>
+<p class="muted">Set aside for after the deadline: bluff traps, waves of rooms, dropping gold on a hit, a "fastest escape" board.</p>
+</div></section>
+
+<section class="band" id="order"><div class="wrap">
+<h2>Suggested order for the days left</h2>
+<ol class="plan">
+<li><b>Today, 3 Dec:</b> you open the subreddit to judges and test the Reddit-only parts on your phone; I add the tile-row brag and the "how to play" cards.</li>
+<li><b>4 Dec:</b> hop animation, splash, sparkle and buzz; the crowd line on the feed card; flair tiers.</li>
+<li><b>5 Dec:</b> the pinned daily comment; MP3 sounds if a converter can be installed; friends play.</li>
+<li><b>6 Dec:</b> I rewrite the Devpost text and video script; you record the video; the repo goes public.</li>
+<li><b>7 Dec:</b> a last pass on a fresh account, pin the demo post, you press Submit. 8 Dec stays spare.</li>
+</ol>
+</div></section>
+
+<footer class="band sources" id="sources"><div class="wrap">
+<h2>Sources</h2>
+<ul>
+<li><a href="https://redditgameofday2026.devpost.com/rules">Game of the Day rules and judging criteria</a> (read 28 Nov)</li>
+<li><a href="https://news.northeastern.edu/2022/01/21/what-makes-wordle-so-g-r-e-a-t/">What makes Wordle so great</a>, Northeastern University</li>
+<li><a href="https://www.creativereview.co.uk/new-york-times-games-wordle-crossplay-design-jonathan-knight/">How New York Times Games mastered thoughtful play</a>, Creative Review</li>
+<li><a href="https://www.moengage.com/blog/wordle-viral-growth-story/">The role of retention in Wordle's growth</a>, MoEngage</li>
+<li><a href="https://awesome.ecosyste.ms/projects/github.com%2Freddit%2Fdevvit-pixelary">Pixelary</a>, a hackathon game that reached about 60,000 daily players</li>
+<li><a href="https://egw.news/gaming/news/30016/reddit-introduces-built-in-games-for-users-sO7zbE1PM">Reddit's built-in games</a>, EGW News</li>
+<li><a href="https://www.producthunt.com/products/gridblink">Gridblink</a>, a Devvit daily game with daily, weekly and all-time boards</li>
+</ul>
+<p class="muted">Effort figures are my estimates for this codebase. The criteria reads are judgement, not judges' scores.</p>
+</div></footer>
+</body>
+</html>
