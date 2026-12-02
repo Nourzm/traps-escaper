@@ -307,7 +307,6 @@ const Game = () => {
   const room = useRoom();
   const { daily, run, event, error, isPractice, hero } = room;
   const [picking, setPicking] = useState(false);
-  const [choosing, setChoosing] = useState(false);
   const [pour, setPour] = useState<TrapKind>('tar');
   const [chosenAt, setChosenAt] = useState<string | null>(null);
 
@@ -334,21 +333,11 @@ const Game = () => {
     room.startPractice(t);
   };
 
-  if (!hero || choosing) {
+  // The element is picked once, the very first time; it is remembered after that.
+  if (!hero) {
     return (
       <main data-twist={twist}>
-        <HeroPicker
-          current={hero}
-          onPick={(next) => {
-            setChoosing(false);
-            room.pickHero(next);
-          }}
-        />
-        {hero && run && run.moves > 0 && run.phase === 'walk' && (
-          <p className="hint">
-            Your new character starts with tomorrow's room.
-          </p>
-        )}
+        <HeroPicker current={hero} onPick={room.pickHero} />
       </main>
     );
   }
@@ -363,13 +352,6 @@ const Game = () => {
       {/* Gold top left, the room in the middle, hearts top right. */}
       <header>
         <div className="hud-left">
-          <button
-            className="me"
-            onClick={() => setChoosing(true)}
-            aria-label={`Playing as ${heroName(hero)}. Change character`}
-          >
-            <HeroArt hero={hero} />
-          </button>
           {run && (
             <span
               className="carried"

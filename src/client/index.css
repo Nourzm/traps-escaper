@@ -5,6 +5,9 @@
 @import '@fontsource/lora/latin-700.css';
 
 :root {
+  /* Set as variables: the build only rewrites these image paths reliably this way. */
+  --slab-img: url('./art/tile-floor.webp');
+  --slab-greek: url('./art/tile-greek.webp');
   --stone-950: #0e0b09;
   --stone-900: #171310;
   --stone-800: #221c17;
@@ -187,22 +190,6 @@ header .hearts {
   justify-self: end;
 }
 
-button.me:not(.tile) {
-  flex: none;
-  width: clamp(32px, 9vw, 42px);
-  height: clamp(32px, 9vw, 42px);
-  padding: 2px;
-  border-radius: 50%;
-}
-
-button.me .art {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  object-fit: cover;
-  object-position: 50% 6%;
-}
-
 h1,
 h2 {
   font-family: var(--display);
@@ -348,7 +335,7 @@ main.wide .hearts {
   position: absolute;
   inset: -4% -4% -10%;
   z-index: -1;
-  background: url('./art/tile-floor.webp') center / 100% 100% no-repeat;
+  background: var(--slab-img) center / 100% 100% no-repeat;
   filter: var(--slab, saturate(1)) brightness(0.72);
   pointer-events: none;
 }
@@ -356,7 +343,7 @@ main.wide .hearts {
 /* Every so often a slab with a carved Greek key border. */
 .tile:nth-child(7n + 3)::before,
 .tile:nth-child(11n + 6)::before {
-  background-image: url('./art/tile-greek.webp');
+  background-image: var(--slab-greek);
 }
 
 .tile::after {

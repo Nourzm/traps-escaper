@@ -3,6 +3,7 @@ import type { DailyState, ErrorResponse, MoveResponse } from '../shared/api';
 import {
   applyMove,
   buildRoom,
+  ELEMENTS,
   makeRoom,
   newRun,
   placeTrap,
@@ -47,16 +48,34 @@ const practiceRun = (twist: Twist, element: Element): Run => {
   const kinds: TrapKind[] = ['lava', 'water', 'tar'];
   const players: Trap[] = makeRoom(seed, twist, extra)
     .house.filter((t) => !taken.has(t.tile) && !layout.coins.includes(t.tile))
-    .map((t, i) => ({ tile: t.tile, owner: null, kind: kinds[i % kinds.length] ?? 'tar' }));
+    .map((t, i) => ({
+      tile: t.tile,
+      owner: null,
+      kind: kinds[i % kinds.length] ?? 'tar',
+    }));
   return newRun(layout, buildRoom(layout, house, players), [], element);
+};
+
+const GUEST_KEY = 'lat-hero';
+
+/** A logged-out visitor's character, if they picked one before on this device. */
+const readGuest = (): Hero | null => {
+  try {
+    const [element, look] = (localStorage.getItem(GUEST_KEY) ?? '').split(':');
+    const el = ELEMENTS.find((e) => e === element);
+    const lk = look === 'girl' || look === 'boy' ? look : undefined;
+    return el && lk ? { element: el, look: lk } : null;
+  } catch {
+    return null;
+  }
 };
 
 /** The daily room (server) or a throwaway practice room (local). */
 export function useRoom() {
   const [daily, setDaily] = useState<DailyState | null>(null);
   const [practice, setPractice] = useState<Run | null>(null);
-  // Logged-out visitors pick a character just for practice.
-  const [guest, setGuest] = useState<Hero | null>(null);
+  // Logged-out visitors pick a character for practice; remembered on this device.
+  const [guest, setGuest] = useState<Hero | null>(readGuest);
   const [event, setEvent] = useState<MoveEvent | null>(null);
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
@@ -94,7 +113,9 @@ export function useRoom() {
   }, []);
 
   const hero = daily?.hero ?? guest;
-  const run: RunView | null = practice ? toView(practice) : (daily?.run ?? null);
+  const run: RunView | null = practice
+    ? toView(practice)
+    : (daily?.run ?? null);
 
   const tap = (tile: number, kind: TrapKind) => {
     if (!run) return;
@@ -130,8 +151,15 @@ export function useRoom() {
     retry: load,
     pickHero: (next: Hero) => {
       setGuest(next);
+      try {
+        localStorage.setItem(GUEST_KEY, `${next.element}:${next.look}`);
+      } catch {
+        // Private mode: they'll be asked again next time.
+      }
       if (!daily?.loggedIn) return;
-      void guard(async () => setDaily(await call<DailyState>('/api/hero', next)));
+      void guard(async () =>
+        setDaily(await call<DailyState>('/api/hero', next))
+      );
     },
     share: () =>
       guard(async () => setDaily(await call<DailyState>('/api/share', {}))),
