@@ -32,7 +32,29 @@ import {
   Skull,
   Torch,
 } from './art';
+import { play, setSoundOn, soundOn, type Sound } from './sound';
 import { useRoom } from './useRoom';
+
+/** What each move sounds like. */
+function soundFor(event: MoveEvent): Sound[] {
+  switch (event.kind) {
+    case 'step':
+      return [
+        event.coin ? 'coin' : 'step',
+        ...(event.draft ? (['glow'] as const) : []),
+      ];
+    case 'wade':
+      return ['wade', ...(event.coin ? (['coin'] as const) : [])];
+    case 'hit':
+      return [event.dead ? 'death' : 'hit'];
+    case 'fall':
+      return [event.dead ? 'death' : 'fall'];
+    case 'escape':
+      return ['escape'];
+    default:
+      return [];
+  }
+}
 
 const HIT: Record<TrapKind, string> = {
   poison: 'Poison!',
@@ -364,6 +386,20 @@ const Game = () => {
   const [pour, setPour] = useState<TrapKind>('tar');
   const [chosenAt, setChosenAt] = useState<string | null>(null);
   const [seeingMap, setSeeingMap] = useState(false);
+  const [sound, setSound] = useState(soundOn);
+
+  // Each move plays its sound; buttons give a soft click.
+  useEffect(() => {
+    if (event) soundFor(event).forEach(play);
+  }, [event]);
+  useEffect(() => {
+    const click = (e: MouseEvent) => {
+      if (e.target instanceof Element && e.target.closest('button:not(.tile)'))
+        play('tap');
+    };
+    document.addEventListener('click', click, true);
+    return () => document.removeEventListener('click', click, true);
+  }, []);
 
   if (!daily) {
     return (
@@ -480,7 +516,10 @@ const Game = () => {
             hero={hero}
             avatars={daily.avatars}
             deaths={isPractice ? [] : daily.deaths}
-            onTile={(tile) => room.tap(tile, poured)}
+            onTile={(tile) => {
+              if (run.phase === 'place') play('pour');
+              room.tap(tile, poured);
+            }}
           />
         </>
       ) : (
@@ -510,6 +549,16 @@ const Game = () => {
               </>
             )
           )}
+          <button
+            className="link"
+            aria-pressed={sound}
+            onClick={() => {
+              setSoundOn(!sound);
+              setSound(!sound);
+            }}
+          >
+            {sound ? 'Sound on' : 'Sound off'}
+          </button>
         </footer>
       )}
     </main>

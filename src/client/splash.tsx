@@ -26,7 +26,7 @@ const Splash = () => {
       <h1>
         <Logo />
       </h1>
-      <p className="tagline">Escape today's room, then pour a trap for the next player.</p>
+      <p className="tagline">Escape, then leave a trap for the next player.</p>
       {daily && (
         <p className="today">
           <b>
@@ -44,7 +44,6 @@ const Splash = () => {
           <img src={enter} alt="Enter the room" draggable={false} />
         </button>
       )}
-      {daily && daily.streak > 0 && <p className="hint">Your streak: {daily.streak}</p>}
       {/* Last, so they fill only the space left under the button. The door and the
           poison pool are painted into the background, between the two. */}
       <div className="crest">
