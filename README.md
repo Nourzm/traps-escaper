@@ -120,6 +120,20 @@ A local preview with made-up players, no Reddit needed: `npm run build`, then
 `node --import ./tools/ts-resolve.mjs tools/preview-server.ts` and open
 http://localhost:5199/game.html.
 
+## Credits
+
+Music and sounds are CC0 (public domain); thank you to their authors:
+
+- "The Old Tower Inn" by RandomMind, the menu music
+  ([OpenGameArt](https://opengameart.org/content/medieval-the-old-tower-inn))
+- "Loopable Dungeon Ambience" by JaggedStone, the sound inside a room
+  ([OpenGameArt](https://opengameart.org/content/loopable-dungeon-ambience))
+- Kenney ([kenney.nl](https://www.kenney.nl)): "50 RPG sound effects" for steps, coins, the book,
+  page turns and the creak, and "85 Short music jingles" (pizzicato) for winning, losing a heart and
+  losing
+
+The glow, wading and pouring sounds are made in code (`src/client/sound.ts`).
+
 ## License
 
 BSD-3-Clause
