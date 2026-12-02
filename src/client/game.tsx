@@ -36,6 +36,7 @@ import {
   musicOn,
   play,
   setMusicOn,
+  setScene,
   setSoundOn,
   soundOn,
   startMusic,
@@ -488,6 +489,9 @@ const Game = () => {
   useEffect(() => {
     if (event) soundFor(event).forEach(play);
   }, [event]);
+  // Walking a room: wind and suspense. Menus and pop-ups: the music.
+  const inRoom = !!hero && run?.phase === 'walk' && !picking;
+  useEffect(() => setScene(inRoom ? 'room' : 'music'), [inRoom]);
   useEffect(() => {
     const click = (e: MouseEvent) => {
       startMusic();

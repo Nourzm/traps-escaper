@@ -1,5 +1,8 @@
 // Game sounds, synthesised with Web Audio: no sound files to download.
 // Phones only allow audio after a tap, and every sound here follows one.
+// Music: "The Old Tower Inn" by RandomMind, CC0
+// (opengameart.org/content/medieval-the-old-tower-inn).
+import track from './art/music-old-tower-inn.mp3';
 
 export type Sound =
   | 'tap'
@@ -159,9 +162,15 @@ export function play(sound: Sound) {
   const t = a.currentTime + 0.01;
   switch (sound) {
     case 'tap':
-      // A plucked lyre string over a soft tap on stone.
-      pluck(a, t, LYRE[Math.floor(Math.random() * LYRE.length)]!, 0.22);
-      noise(a, t, { length: 0.04, cutoff: 500, volume: 0.12 });
+      // A soft knock on old wood.
+      noise(a, t, { length: 0.05, cutoff: 1100, to: 400, volume: 0.22 });
+      tone(a, t, {
+        freq: 190,
+        to: 140,
+        length: 0.07,
+        type: 'triangle',
+        volume: 0.14,
+      });
       break;
     case 'step':
       noise(a, t, { length: 0.09, cutoff: 700, volume: 0.35 });
@@ -251,6 +260,7 @@ export function play(sound: Sound) {
 /* ---------- Music and wind ---------- */
 
 const MUSIC_KEY = 'lat-music';
+const MUSIC_VOLUME = 0.35;
 
 export function musicOn(): boolean {
   try {
@@ -260,90 +270,145 @@ export function musicOn(): boolean {
   }
 }
 
-/** D Dorian, the old Greek-sounding mode, across two octaves. */
-const MODE = [
-  146.83, 164.81, 174.61, 196, 220, 246.94, 261.63, 293.66, 329.63, 349.23, 392,
-];
+/**
+ * Two backgrounds: the music on menus and pop-ups, and inside a room, no
+ * music, only wind and a low, tense hum with a slow, distant heartbeat.
+ */
+export type Scene = 'music' | 'room';
 
-let music: {
+let scene: Scene = 'music';
+let started = false;
+let player: HTMLAudioElement | null = null;
+let room: {
   gain: GainNode;
-  timer: number;
   sources: AudioScheduledSourceNode[];
+  timer: number;
 } | null = null;
 
-/**
- * Starts the background loop: a lyre wandering slowly through the mode, a
- * low drone, and wind. It runs quietly under the game until switched off.
- */
-export function startMusic() {
-  if (music || !musicOn()) return;
+function startRoom() {
+  if (room) return;
   const a = engine();
   if (!a) return;
   const gain = a.createGain();
   gain.gain.setValueAtTime(0.0001, a.currentTime);
-  gain.gain.exponentialRampToValueAtTime(1, a.currentTime + 3);
+  gain.gain.exponentialRampToValueAtTime(1, a.currentTime + 2.5);
   gain.connect(a.destination);
   const sources: AudioScheduledSourceNode[] = [];
 
-  // The drone: D and A, very low and soft.
-  for (const freq of [73.42, 110]) {
-    const osc = a.createOscillator();
-    const level = a.createGain();
-    osc.type = 'triangle';
-    osc.frequency.value = freq;
-    level.gain.value = 0.025;
-    osc.connect(level).connect(gain);
-    osc.start();
-    sources.push(osc);
-  }
-
-  // Wind: noise through a slowly moving band, rising and falling.
-  const seconds = 4;
-  const buffer = a.createBuffer(1, a.sampleRate * seconds, a.sampleRate);
+  // Wind: noise through a slowly moving band.
+  const buffer = a.createBuffer(1, a.sampleRate * 4, a.sampleRate);
   const data = buffer.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-  const wind = a.createBufferSource();
-  wind.buffer = buffer;
-  wind.loop = true;
+  const noise = a.createBufferSource();
+  noise.buffer = buffer;
+  noise.loop = true;
   const band = a.createBiquadFilter();
   band.type = 'bandpass';
-  band.frequency.value = 500;
-  band.Q.value = 0.7;
+  band.frequency.value = 420;
+  band.Q.value = 0.8;
   const gust = a.createOscillator();
-  const gustDepth = a.createGain();
+  const depth = a.createGain();
   gust.frequency.value = 0.07;
-  gustDepth.gain.value = 300;
-  gust.connect(gustDepth).connect(band.frequency);
+  depth.gain.value = 260;
+  gust.connect(depth).connect(band.frequency);
   const windLevel = a.createGain();
-  windLevel.gain.value = 0.035;
-  wind.connect(band).connect(windLevel).connect(gain);
-  wind.start();
-  gust.start();
-  sources.push(wind, gust);
+  windLevel.gain.value = 0.05;
+  noise.connect(band).connect(windLevel).connect(gain);
+  sources.push(noise, gust);
 
-  // The lyre: one note every beat or two, stepping around the mode.
-  let at = a.currentTime + 1;
-  let step = 4;
-  const beat = 0.62;
+  // The hum: two low tones a little out of tune, slowly swelling.
+  const swell = a.createOscillator();
+  const swellDepth = a.createGain();
+  swell.frequency.value = 0.05;
+  swellDepth.gain.value = 0.012;
+  const humLevel = a.createGain();
+  humLevel.gain.value = 0.02;
+  swell.connect(swellDepth).connect(humLevel.gain);
+  for (const freq of [55, 58.3]) {
+    const osc = a.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    osc.connect(humLevel);
+    sources.push(osc);
+  }
+  humLevel.connect(gain);
+  sources.push(swell);
+  sources.forEach((s) => s.start());
+
+  // A slow, distant heartbeat every few seconds.
   const timer = window.setInterval(() => {
-    while (at < a.currentTime + 2) {
-      if (Math.random() < 0.78) {
-        step = Math.max(
-          0,
-          Math.min(
-            MODE.length - 1,
-            step + [-2, -1, -1, 1, 1, 2, 0][Math.floor(Math.random() * 7)]!
-          )
-        );
-        pluck(a, at, MODE[step]!, 0.09, gain);
-        // Now and then a fifth below, like a second string.
-        if (Math.random() < 0.25 && step >= 4)
-          pluck(a, at, MODE[step - 4]!, 0.05, gain);
-      }
-      at += beat * (Math.random() < 0.3 ? 2 : 1);
+    if (Math.random() < 0.6) {
+      const t = a.currentTime + 0.05;
+      tone(a, t, { freq: 62, to: 45, length: 0.22, volume: 0.09 });
+      tone(a, t + 0.28, { freq: 58, to: 42, length: 0.2, volume: 0.06 });
     }
-  }, 500);
-  music = { gain, timer, sources };
+  }, 3200);
+  room = { gain, sources, timer };
+}
+
+function stopRoom() {
+  if (!room || !ctx) return;
+  const { gain, sources, timer } = room;
+  window.clearInterval(timer);
+  gain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.4);
+  window.setTimeout(() => {
+    sources.forEach((s) => s.stop());
+    gain.disconnect();
+  }, 2000);
+  room = null;
+}
+
+/** Fades the music in or out over about a second. */
+function fadeMusic(to: number) {
+  if (!player) return;
+  const target = player;
+  if (to > 0 && target.paused) {
+    target.volume = 0;
+    void target.play().catch(() => undefined);
+  }
+  const from = target.volume;
+  const begun = performance.now();
+  const step = () => {
+    const k = Math.min(1, (performance.now() - begun) / 1000);
+    target.volume = from + (to - from) * k;
+    if (k < 1) requestAnimationFrame(step);
+    else if (to === 0) target.pause();
+  };
+  requestAnimationFrame(step);
+}
+
+function apply() {
+  if (!started || !musicOn()) {
+    fadeMusic(0);
+    stopRoom();
+    return;
+  }
+  if (scene === 'music') {
+    stopRoom();
+    fadeMusic(MUSIC_VOLUME);
+  } else {
+    fadeMusic(0);
+    startRoom();
+  }
+}
+
+/** Switches between menu music and the sound of the room. */
+export function setScene(next: Scene) {
+  if (next === scene) return;
+  scene = next;
+  apply();
+}
+
+/** Starts the background (on the first tap: phones allow audio only after one). */
+export function startMusic() {
+  if (started) return;
+  started = true;
+  if (!player) {
+    player = new Audio(track);
+    player.loop = true;
+    player.volume = 0;
+  }
+  apply();
 }
 
 export function setMusicOn(on: boolean) {
@@ -352,17 +417,5 @@ export function setMusicOn(on: boolean) {
   } catch {
     // Private mode: the choice lasts until the page closes.
   }
-  if (on) {
-    startMusic();
-    return;
-  }
-  if (!music || !ctx) return;
-  const { gain, timer, sources } = music;
-  window.clearInterval(timer);
-  gain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.3);
-  window.setTimeout(() => {
-    sources.forEach((s) => s.stop());
-    gain.disconnect();
-  }, 1500);
-  music = null;
+  apply();
 }
