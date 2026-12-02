@@ -1,7 +1,7 @@
 import './index.css';
 
 import { showToast } from '@devvit/web/client';
-import { StrictMode, useEffect, useRef, useState } from 'react';
+import { StrictMode, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import type {
   Element,
@@ -101,7 +101,7 @@ const MusicIcon = ({ on }: { on: boolean }) => (
 );
 
 /** Two small switches: sound effects and music, each remembered on the device. */
-const AudioToggles = () => {
+const AudioToggles = ({ children }: { children?: ReactNode }) => {
   const [sound, setSound] = useState(soundOn);
   const [music, setMusic] = useState(musicOn);
   return (
@@ -128,10 +128,99 @@ const AudioToggles = () => {
       >
         <MusicIcon on={music} />
       </button>
+      {children}
     </span>
   );
 };
 import { useRoom } from './useRoom';
+
+const HOWTO_KEY = 'lat-howto';
+const sawHowTo = () => {
+  try {
+    return localStorage.getItem(HOWTO_KEY) === 'seen';
+  } catch {
+    return false;
+  }
+};
+
+/** The rules in three cards, shown the first time someone enters a room. */
+const HowTo = ({ hero, onClose }: { hero: Hero; onClose: () => void }) => {
+  const [page, setPage] = useState(0);
+  const safe = SAFE[hero.element];
+  const cards = [
+    {
+      art: <Door />,
+      title: 'Find the door',
+      text: 'Tap a tile next to you to step. Reach a door to escape. A pool sends you back to the start and costs a heart; lose them all and the room wins.',
+    },
+    {
+      art: <Pool kind={safe} />,
+      title: 'Read the glow',
+      text: `An orange glow means a pool is right beside that tile, but not which one. Poison and tar catch everyone. ${capital(safe)} can't hurt you: wade right through it.`,
+    },
+    {
+      art: <Pool kind="tar" />,
+      title: 'Leave a trap',
+      text: 'Get out and you hide a pool for the next players. Carry out 3 gold to unlock lava and water. Come back tomorrow to see who it caught.',
+    },
+  ];
+  const card = cards[page]!;
+  const last = page === cards.length - 1;
+  const close = () => {
+    try {
+      localStorage.setItem(HOWTO_KEY, 'seen');
+    } catch {
+      // Private mode: they may see it again next time.
+    }
+    onClose();
+  };
+  return (
+    <div className="sheet-backdrop">
+      <div
+        className="sheet howto"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="howto-title"
+      >
+        <div className="howto-art">{card.art}</div>
+        <h2 id="howto-title">{card.title}</h2>
+        <p>{card.text}</p>
+        <div
+          className="dots"
+          aria-label={`Card ${page + 1} of ${cards.length}`}
+        >
+          {cards.map((c, i) => (
+            <span key={c.title} className={i === page ? 'on' : ''} />
+          ))}
+        </div>
+        <button
+          className="primary"
+          onClick={() => (last ? close() : setPage(page + 1))}
+        >
+          {last ? 'Enter the room' : 'Next'}
+        </button>
+        {!last && (
+          <button className="link" onClick={close}>
+            Skip
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const HelpIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      d="M9 9.2a3 3 0 1 1 4.4 2.7c-.9.5-1.4 1.1-1.4 2.1v.5"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      fill="none"
+      strokeLinecap="round"
+    />
+    <circle cx="12" cy="18" r="1.4" fill="currentColor" />
+  </svg>
+);
 
 /** What each move sounds like. */
 function soundFor(event: MoveEvent): Sound[] {
@@ -484,6 +573,14 @@ const Game = () => {
   const [pour, setPour] = useState<TrapKind>('tar');
   const [chosenAt, setChosenAt] = useState<string | null>(null);
   const [seeingMap, setSeeingMap] = useState(false);
+  // The rules, once, the first time someone stands in a room.
+  // 'auto' waits until they're walking a room; 'open' is the ? button.
+  const [howToState, setHowToState] = useState<'auto' | 'open' | null>(() =>
+    sawHowTo() ? null : 'auto'
+  );
+  const howTo =
+    howToState === 'open' || (howToState === 'auto' && run?.phase === 'walk');
+  const setHowTo = (open: boolean) => setHowToState(open ? 'open' : null);
   // Each move plays its sound; buttons give a soft pluck. The first tap
   // anywhere starts the music (phones only allow audio after a tap).
   useEffect(() => {
@@ -553,17 +650,27 @@ const Game = () => {
               <Coin /> {run.carried}
             </span>
           )}
-          <AudioToggles />
+          <AudioToggles>
+            <button
+              className="audio"
+              aria-label="How to play"
+              onClick={() => setHowTo(true)}
+            >
+              <HelpIcon />
+            </button>
+          </AudioToggles>
         </div>
         <Transition
           id={
-            picking
-              ? 'practice-picker'
-              : run?.phase === 'place' && chosenAt !== placeKey
-                ? 'escaped'
-                : done && !seeingMap
-                  ? 'results'
-                  : `${isPractice ? 'practice' : 'room'}-${twist}`
+            howTo
+              ? 'howto'
+              : picking
+                ? 'practice-picker'
+                : run?.phase === 'place' && chosenAt !== placeKey
+                  ? 'escaped'
+                  : done && !seeingMap
+                    ? 'results'
+                    : `${isPractice ? 'practice' : 'room'}-${twist}`
           }
         />
         <div className="title">
@@ -620,6 +727,7 @@ const Game = () => {
               )}
             </p>
           )}
+          {howTo && <HowTo hero={hero} onClose={() => setHowTo(false)} />}
           {run.phase === 'place' && chosenAt !== placeKey && (
             <PourSheet
               run={run}

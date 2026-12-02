@@ -135,7 +135,12 @@ export type Run = {
   placed: number | null;
   /** What the player poured on the tile they placed. */
   pour: TrapKind | null;
+  /** What each step was like, in order: the spoiler-free trail shared in comments. */
+  trail: Mark[];
 };
+
+/** One step of a run, as shared: it says what happened, never where. */
+export type Mark = 'stone' | 'glow' | 'gold' | 'wade' | 'hit' | 'fall' | 'door';
 
 export type MoveEvent =
   | { kind: 'step'; draft: boolean; coin: boolean }
@@ -362,6 +367,7 @@ export function newRun(
     escaped: false,
     placed: null,
     pour: null,
+    trail: [],
   };
 }
 
@@ -397,7 +403,32 @@ function restart(run: Run, moves: number): Run {
   };
 }
 
+/** The mark a move leaves on the trail. */
+function markOf(event: MoveEvent): Mark | null {
+  switch (event.kind) {
+    case 'step':
+      return event.coin ? 'gold' : event.draft ? 'glow' : 'stone';
+    case 'wade':
+      return 'wade';
+    case 'hit':
+      return 'hit';
+    case 'fall':
+      return 'fall';
+    case 'escape':
+      return 'door';
+    default:
+      return null;
+  }
+}
+
 export function applyMove(run: Run, tile: number): { run: Run; event: MoveEvent } {
+  const result = move(run, tile);
+  const mark = markOf(result.event);
+  if (!mark) return result;
+  return { ...result, run: { ...result.run, trail: [...(run.trail ?? []), mark] } };
+}
+
+function move(run: Run, tile: number): { run: Run; event: MoveEvent } {
   if (!legalMoves(run).includes(tile)) {
     return { run, event: { kind: 'illegal' } };
   }

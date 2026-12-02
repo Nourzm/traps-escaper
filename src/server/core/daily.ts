@@ -13,6 +13,7 @@ import {
   WEEK,
   type Hero,
   type Layout,
+  type Mark,
   type MoveEvent,
   type Run,
   type Trap,
@@ -65,8 +66,9 @@ async function loadRun(
   const run = JSON.parse(raw) as Partial<Run>;
   // Runs saved before rooms had layouts are dropped and dealt again.
   if (!run.layout) return null;
-  // Runs saved before elements existed are fire runs with nothing waded.
-  return { element: 'pyr', waded: [], pour: null, ...run } as Run;
+  // Runs saved before elements existed are fire runs with nothing waded;
+  // runs saved before trails start with an empty one.
+  return { element: 'pyr', waded: [], pour: null, trail: [], ...run } as Run;
 }
 
 /** The character a player picked, if they have picked one. */
@@ -211,17 +213,38 @@ async function recordFinish(store: Store, room: number, id: string) {
   await store.hSet(keys.user(id), 'lastRoom', String(room));
 }
 
+/** How each step looks in a shared comment: what happened, never where. */
+const SQUARE: Record<Mark, string> = {
+  stone: '🟫', // dry stone, nothing beside it
+  glow: '🟧', // the glow: a pool right beside
+  gold: '🟨',
+  wade: '🟪', // waded through a pool of your own element
+  hit: '💀',
+  fall: '🕳️',
+  door: '🚪',
+};
+
+/** The run as rows of squares, like the grids people share for daily puzzles. */
+export function trailRows(run: Run): string {
+  const squares = (run.trail ?? []).map((m) => SQUARE[m]);
+  const hearts = '❤️'.repeat(run.lives) + '🖤'.repeat(run.layout.lives - run.lives);
+  const rows: string[] = [];
+  for (let i = 0; i < squares.length; i += 8) rows.push(squares.slice(i, i + 8).join(''));
+  rows.push(hearts);
+  // Two spaces end a line in Reddit's comment markdown.
+  return rows.join('  \n');
+}
+
 export function shareText(room: number, run: Run, hero: Hero | null = null): string | null {
   if (run.phase !== 'done') return null;
-  const max = run.layout.lives;
-  const hearts = `Hearts left: ${run.lives}/${max}.`;
   const as = hero ? ` as ${heroName(hero)}` : '';
   const title = `Room #${room} (${TWISTS[run.layout.twist].name})${as}`;
-  if (!run.escaped) return `${title}: the room got me. ${hearts}`;
+  const grid = trailRows(run);
+  if (!run.escaped) return `${title}: the room got me.\n\n${grid}`;
   const coins = gold(run);
   const haul = coins ? ` with ${coins} gold` : '';
   const trap = run.placed === null ? '' : ' I left a trap behind. Watch your step.';
-  return `${title}: escaped in ${run.moves} steps${haul}. ${hearts}${trap}`;
+  return `${title}: escaped in ${run.moves} steps${haul}.${trap}\n\n${grid}`;
 }
 
 export async function getState(

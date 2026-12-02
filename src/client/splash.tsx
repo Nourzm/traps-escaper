@@ -19,7 +19,8 @@ const Splash = () => {
   }, []);
 
   const played = daily?.run?.phase === 'done';
-  const open = (e: MouseEvent<HTMLButtonElement>) => requestExpandedMode(e.nativeEvent, 'game');
+  const open = (e: MouseEvent<HTMLButtonElement>) =>
+    requestExpandedMode(e.nativeEvent, 'game');
 
   return (
     <main className="splash" data-twist={daily?.twist}>
@@ -33,6 +34,14 @@ const Splash = () => {
             {TWISTS[daily.twist].day} · {TWISTS[daily.twist].name}
           </b>
           <span>{TWISTS[daily.twist].rule}</span>
+          {/* Shows the room is alive, but only once someone has played today. */}
+          {daily.stats.players > 0 && (
+            <small className="crowd">
+              {daily.stats.players}{' '}
+              {daily.stats.players === 1 ? 'explorer' : 'explorers'} today ·{' '}
+              {daily.stats.escaped} got out
+            </small>
+          )}
         </p>
       )}
       {played ? (

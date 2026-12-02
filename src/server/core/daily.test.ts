@@ -260,7 +260,13 @@ void test('escape, set a trap, catch the next player and share once', async () =
   assert.equal((await getState(store, NOW, ada)).caughtSince, 0, 'and not again');
   assert.deepEqual(state.trappers, [{ name: 'ada', caught: 1 }]);
 
-  assert.match((await claimShare(store, NOW, ada))!, /Gold rush.*escaped/);
+  const text = (await claimShare(store, NOW, ada))!;
+  assert.match(text, /Gold rush.*escaped/);
+  // The spoiler-free trail: one square per step, the door last, then hearts.
+  const ran = await runOf(store, ada.id);
+  assert.equal(ran.trail.length, ran.moves);
+  assert.equal(ran.trail.at(-1), 'door');
+  assert.match(text, /🚪 {2}\n❤️❤️❤️$/);
   assert.equal(await claimShare(store, NOW, ada), null);
 });
 
