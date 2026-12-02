@@ -325,15 +325,34 @@ const Results = ({ daily, run, hero, onShare, onSeeMap }: ResultsProps) => {
     </div>
   );
 };
-const Picker = ({ onPick }: { onPick: (twist: Twist) => void }) => (
-  <div className="picker">
-    <p className="hint">Practise any day's room:</p>
-    <div>
-      {[...WEEK.slice(1), WEEK[0]].map((twist) => (
-        <button key={twist} onClick={() => onPick(twist)}>
-          {TWISTS[twist].day.slice(0, 3)} · {TWISTS[twist].name}
-        </button>
-      ))}
+/** Practice: pick any weekday's room, in a pop-up over the map. */
+const Picker = ({
+  onPick,
+  onClose,
+}: {
+  onPick: (twist: Twist) => void;
+  onClose: () => void;
+}) => (
+  <div className="sheet-backdrop">
+    <div
+      className="sheet picker"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="practice-title"
+    >
+      <h2 id="practice-title">Practice room</h2>
+      <p>Try any day's room. It doesn't count.</p>
+      <div className="days">
+        {[...WEEK.slice(1), WEEK[0]].map((twist) => (
+          <button key={twist} onClick={() => onPick(twist)}>
+            <small>{TWISTS[twist].day}</small>
+            {TWISTS[twist].name}
+          </button>
+        ))}
+      </div>
+      <button className="link" onClick={onClose}>
+        Close
+      </button>
     </div>
   </div>
 );
@@ -471,7 +490,7 @@ const Game = () => {
       )}
 
       {picking ? (
-        <Picker onPick={pick} />
+        <Picker onPick={pick} onClose={() => setPicking(false)} />
       ) : (
         <footer>
           {isPractice ? (
