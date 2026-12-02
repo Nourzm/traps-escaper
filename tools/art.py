@@ -167,6 +167,34 @@ def cut_sheets():
                 print(f"cut {name}: {piece.width}x{piece.height}")
 
 
+def bigger_pool(bg):
+    """The intro's painted poison pool is small; lay our own pool art over it,
+    about twice as wide and flattened to lie in the floor."""
+    pool_path = SRC / "pool-poison.png"
+    if not pool_path.exists():
+        return bg
+    px = bg.load()
+    spots = [
+        (x, y)
+        for y in range(bg.height // 2, bg.height * 9 // 10, 2)
+        for x in range(bg.width // 5, bg.width * 4 // 5, 2)
+        if px[x, y][1] > 150 and px[x, y][1] > px[x, y][0] * 1.6 and px[x, y][1] > px[x, y][2] * 1.6
+    ]
+    if not spots:
+        return bg
+    xs = [x for x, _ in spots]
+    ys = [y for _, y in spots]
+    cx = (min(xs) + max(xs)) // 2
+    width = (max(xs) - min(xs)) * 2
+    pool = Image.open(pool_path).convert("RGBA")
+    height = round(pool.height * width / pool.width * 0.42)
+    pool = pool.resize((width, height), Image.LANCZOS)
+    out = bg.convert("RGBA")
+    out.alpha_composite(pool, (cx - width // 2, max(ys) + height // 6 - height))
+    print(f"intro pool: {max(xs) - min(xs)}px wide, now {width}px")
+    return out.convert("RGB")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     cut_sheets()
@@ -177,6 +205,8 @@ def main():
         w, h, alpha = size_for(path.stem)
         img = Image.open(path)
         img = img.convert("RGBA" if alpha else "RGB")
+        if path.stem == "bg-intro":
+            img = bigger_pool(img)
         if alpha:
             # Drop empty transparent margins, so sizes in CSS match what you see.
             box = img.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox()

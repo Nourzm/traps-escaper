@@ -820,14 +820,15 @@ blockquote {
 /* ---------- Feed card ---------- */
 
 .splash {
-  justify-content: center;
+  justify-content: flex-start;
   gap: 6px;
+  padding-top: 14px;
 }
 
 main.splash[data-twist] {
   background:
     radial-gradient(ellipse 80% 60% at 50% 50%, rgba(0, 0, 0, 0.35), transparent 70%),
-    url('./art/bg-intro.webp') center 70% / cover no-repeat,
+    url('./art/bg-intro.webp') center top / cover no-repeat,
     #0a0e0c;
 }
 
@@ -842,20 +843,36 @@ main.splash[data-twist] {
   filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.7));
 }
 
+/*
+ * Pyra and Hydoros stand in the foreground at the bottom corners, close to
+ * the viewer, with the painted door and poison pool between them.
+ */
+main.splash {
+  position: relative;
+  overflow: hidden;
+}
+
+main.splash > :not(.crest) {
+  position: relative;
+  z-index: 1;
+}
+
 .crest {
+  position: absolute;
+  inset: auto -2% -1% -2%;
+  height: min(48%, 300px);
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  width: min(290px, 80vw);
-  margin: -2px 0 -4px;
+  pointer-events: none;
+  z-index: 0;
 }
 
 .crest > .art {
-  width: 60px;
-  height: 118px;
-  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.85));
+  width: auto;
+  height: 100%;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.85));
 }
-
 .tagline,
 .tally {
   margin: 0;
