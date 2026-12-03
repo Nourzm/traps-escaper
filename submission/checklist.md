@@ -21,7 +21,8 @@ Deadline: **Tue Dec 8, 2026, 6:00 pm PST = Wed Dec 9, 03:00 Algiers.** Target: D
 - [x] Seen on Reddit (2026-12-03): flair title, brag comment with the squares, feed card after playing
 - [ ] Make the test subreddit **public** (under 200 members), or install **devvit-dev-bot** on it so
       admins can join. Mod tools → Settings → privacy
-- [ ] Pin a demo post with the game in the subreddit
+- [x] Each post plays its own day's room for 7 days; new daily posts pin themselves (2026-12-03)
+- [ ] Copy the link of the pinned daily post for Devpost (pinning is now automatic)
 - [ ] Have 1–2 friends play, so judges see player traps and the death map (no fake players)
 
 ## Still to do elsewhere

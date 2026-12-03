@@ -115,6 +115,7 @@ the comments, get flair, and come back to find out who your trap caught.
 ## What's next
 
 - A pinned daily comment from the game with the day's deadliest trap
+- An archive: each day's post stays playable for a week (just for fun, outside the streak), and the newest post pins itself
 - A weekly recap post for the Hall of Trappers
 - Moderator settings for room size and trap count
 

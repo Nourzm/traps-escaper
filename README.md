@@ -87,7 +87,8 @@ No account needed to try it: **Practice room** lets you play any day's room anyt
 
 ## For moderators
 
-- A new room is posted every day at 00:05 UTC. **Open today's trap room** in the subreddit menu posts one by hand.
+- A new room is posted every day at 00:05 UTC and pinned to the top of the subreddit. **Open today's trap room** in the subreddit menu posts one by hand.
+- Each post keeps playing its own day's room for 7 days, so a friend who opens yesterday's post still gets a game. Past rooms don't count for the streak, show a link to today's room, and are listed under **Past rooms** in the practice menu.
 - **Reset my run today (testing)** in a game post's menu clears your own run, trap and comment for today, so you can replay the daily room while testing. Only moderators see it.
 
 ## Tech
