@@ -25,6 +25,8 @@ import {
   getState,
   move,
   resetRun,
+  roundup,
+  roundupText,
   place,
   roomNumber,
   roomOf,
@@ -45,7 +47,9 @@ function route(layout: Layout, blocked: number[], goal?: number): number[] {
   const prev = new Map<number, number>([[layout.start, layout.start]]);
   const queue = [layout.start];
   const isGoal = (t: number) =>
-    goal === undefined ? layout.doors.includes(t) && !blocked.includes(t) : t === goal;
+    goal === undefined
+      ? layout.doors.includes(t) && !blocked.includes(t)
+      : t === goal;
   let end: number | undefined;
   for (let i = 0; i < queue.length && end === undefined; i++) {
     for (const n of neighbors(layout, queue[i]!)) {
@@ -74,7 +78,10 @@ async function runOf(store: Store, id: string, now = NOW) {
 async function escape(store: Store, player: typeof ada, now = NOW) {
   await getState(store, now, player);
   const run = await runOf(store, player.id, now);
-  for (const tile of route(run.layout, run.traps.map((t) => t.tile))) {
+  for (const tile of route(
+    run.layout,
+    run.traps.map((t) => t.tile)
+  )) {
     await move(store, now, player, tile);
   }
 }
@@ -104,7 +111,9 @@ void test('every room for a year is fair and solvable', () => {
       if (!layout.doors.includes(t)) assert.ok(!isProtected(layout, t));
     }
     assert.ok(pathExists(layout, new Set(tiles)), `room ${room} solvable`);
-    assert.ok(layout.coins.every((c) => !tiles.includes(c) && !isProtected(layout, c)));
+    assert.ok(
+      layout.coins.every((c) => !tiles.includes(c) && !isProtected(layout, c))
+    );
     assert.ok(layout.coins.length > 0);
   }
 });
@@ -125,7 +134,11 @@ void test('community traps never seal the room or land on walls', () => {
 void test('three hits end the run and illegal moves change nothing', () => {
   let run = newRun(plain(), traps(26, 28, 22));
   assert.equal(applyMove(run, 0).event.kind, 'illegal');
-  for (const steps of [[27, 26], [27, 28], [27, 22]]) {
+  for (const steps of [
+    [27, 26],
+    [27, 28],
+    [27, 22],
+  ]) {
     for (const tile of steps) run = applyMove(run, tile).run;
   }
   assert.equal(run.lives, 0);
@@ -200,7 +213,10 @@ void test('the great hall is bigger with five hearts', () => {
   assert.equal(tileCount(room.layout), 63);
   assert.equal(room.layout.lives, 5);
   // A trap from a 5 x 7 room keeps its place relative to the entrance.
-  assert.equal(moveTile(32, { width: 5, height: 7 }, room.layout), room.layout.start);
+  assert.equal(
+    moveTile(32, { width: 5, height: 7 }, room.layout),
+    room.layout.start
+  );
   assert.equal(moveTile(0, room.layout, { width: 5, height: 7 }), null);
 });
 
@@ -212,6 +228,29 @@ void test('hidden traps are not sent to the player while walking', async () => {
   assert.equal(view.graves.length, 0);
   assert.equal(state.twist, 'gold');
   assert.equal(state.stats.players, 0, 'looking is not playing');
+});
+
+void test('the pinned comment sums up the day', async () => {
+  const store = memoryStore();
+  const empty = await roundup(store, NOW);
+  assert.match(empty.text, /Gold rush/);
+  assert.match(empty.text, /Be the first explorer/);
+  await escape(store, ada);
+  const after = await roundup(store, NOW);
+  assert.match(after.text, /So far: 1 explorer · 1 got out · 0 caught/);
+  assert.doesNotMatch(after.text, /Be the first/);
+  assert.equal(
+    roundupText(9, {
+      players: 3,
+      escaped: 1,
+      died: 2,
+      trapper: { name: 'bo', caught: 2 },
+      richest: { name: 'cy', gold: 4 },
+    }).includes(
+      'Deadliest trapper: bo (2 caught)  \nRichest escape: cy (4 gold)'
+    ),
+    true
+  );
 });
 
 void test('flair titles grow with the streak', () => {
@@ -252,20 +291,32 @@ void test('escape, set a trap, catch the next player and share once', async () =
   assert.ok(bobRun.traps.some((t) => t.owner === 'ada' && t.tile === spot));
 
   const others = bobRun.traps.map((t) => t.tile).filter((t) => t !== spot);
-  for (const tile of route(layout, others, spot)) await move(store, NOW, bob, tile);
+  for (const tile of route(layout, others, spot))
+    await move(store, NOW, bob, tile);
 
   state = await getState(store, NOW, ada);
-  assert.deepEqual(state.deaths, [{ tile: spot, count: 1, names: ['bob'] }], 'the death map, once out');
+  assert.deepEqual(
+    state.deaths,
+    [{ tile: spot, count: 1, names: ['bob'] }],
+    'the death map, once out'
+  );
 
   // Someone still walking learns nothing about where others died.
   const cy = { id: 't2_cy', name: 'cy' };
   const walking = await getState(store, NOW, cy);
   assert.equal(walking.run!.graves.length, 0);
   assert.deepEqual(walking.deaths, []);
-  assert.deepEqual((await getState(store, NOW, null, { peek: true })).deaths, []);
+  assert.deepEqual(
+    (await getState(store, NOW, null, { peek: true })).deaths,
+    []
+  );
   assert.equal(state.totalCaught, 1);
   assert.equal(state.caughtSince, 1, 'told about the catch once');
-  assert.equal((await getState(store, NOW, ada)).caughtSince, 0, 'and not again');
+  assert.equal(
+    (await getState(store, NOW, ada)).caughtSince,
+    0,
+    'and not again'
+  );
   assert.deepEqual(state.trappers, [{ name: 'ada', caught: 1 }]);
 
   const text = (await claimShare(store, NOW, ada))!;
@@ -296,7 +347,10 @@ void test("Sunday's room is built from the week's deadliest traps", async () => 
 
   await getState(store, sunday, bob);
   const run = await runOf(store, bob.id, sunday);
-  assert.ok(run.traps.some((t) => t.owner === 'ada'), "ada's trap made the cut");
+  assert.ok(
+    run.traps.some((t) => t.owner === 'ada'),
+    "ada's trap made the cut"
+  );
   assert.equal(
     run.traps.length,
     run.layout.house + run.layout.community,
@@ -330,11 +384,17 @@ void test('lava only catches Hydor, water only Pyr, tar and poison catch both', 
   // A grave on a pool you can wade through doesn't block you.
   const grave = newRun(plain(), pool('lava'), [27], 'pyr');
   assert.ok(toView(grave).options.includes(27));
-  assert.ok(!toView(newRun(plain(), pool('lava'), [27], 'hydor')).options.includes(27));
+  assert.ok(
+    !toView(newRun(plain(), pool('lava'), [27], 'hydor')).options.includes(27)
+  );
 });
 
 void test('rooms deal lava and water in balance', () => {
-  const lava = [15, 16, 17].map((tile) => ({ tile, owner: 'x', kind: 'lava' as const }));
+  const lava = [15, 16, 17].map((tile) => ({
+    tile,
+    owner: 'x',
+    kind: 'lava' as const,
+  }));
   const water = [{ tile: 5, owner: 'y', kind: 'water' as const }];
   const room = buildRoom(plain(), [], [...water, ...lava]);
   const count = (kind: string) => room.filter((t) => t.kind === kind).length;
@@ -366,7 +426,11 @@ void test('picking a character sets the element and names you in the comment', a
   assert.equal(state.run?.element, 'hydor');
   await escape(store, ada);
   await setHero(store, NOW, ada, { element: 'pyr', look: 'boy' });
-  assert.equal((await runOf(store, ada.id)).element, 'hydor', 'no switching mid-run');
+  assert.equal(
+    (await runOf(store, ada.id)).element,
+    'hydor',
+    'no switching mid-run'
+  );
   await place(store, NOW, ada, 15);
   assert.match((await claimShare(store, NOW, ada))!, /as Pyros/);
 });

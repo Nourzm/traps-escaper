@@ -12,6 +12,7 @@ import {
   type Player,
 } from '../core/daily';
 import { redditStore as store } from '../core/reddit-store';
+import { refreshRoundup } from '../core/roundup-post';
 
 export const api = new Hono();
 
@@ -94,7 +95,10 @@ api.post('/move', async (c) => {
   const tile = await readTile(c.req.json());
   if (tile === null) return c.json(fail('Bad tile.'), 400);
   const { event, finished } = await move(store, Date.now(), player, tile);
-  if (finished) await updateFlair(player);
+  if (finished) {
+    await updateFlair(player);
+    await refreshRoundup(context.postId);
+  }
   return c.json<MoveResponse>({ event, state: await stateFor(player) });
 });
 

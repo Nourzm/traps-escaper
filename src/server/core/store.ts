@@ -11,7 +11,10 @@ export type Store = {
   zIncrBy(key: string, member: string, by: number): Promise<void>;
   zAdd(key: string, member: string, score: number): Promise<void>;
   /** Highest scores first. */
-  zTop(key: string, count: number): Promise<{ member: string; score: number }[]>;
+  zTop(
+    key: string,
+    count: number
+  ): Promise<{ member: string; score: number }[]>;
   expire(key: string, seconds: number): Promise<void>;
   del(key: string): Promise<void>;
   hDel(key: string, field: string): Promise<void>;

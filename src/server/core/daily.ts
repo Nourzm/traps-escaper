@@ -223,6 +223,72 @@ async function recordFinish(store: Store, room: number, id: string) {
   await store.hSet(keys.user(id), 'lastRoom', String(room));
 }
 
+export type Roundup = {
+  players: number;
+  escaped: number;
+  died: number;
+  trapper: { name: string; caught: number } | null;
+  richest: { name: string; gold: number } | null;
+};
+
+/**
+ * The game's own pinned comment on the day's post: what kind of room it is,
+ * and how the day is going, so the thread has a centre.
+ */
+export function roundupText(room: number, day: Roundup): string {
+  const twist = TWISTS[twistFor(room)];
+  const lines = [
+    `**Room #${room}, ${twist.day}: ${twist.name}.** ${twist.rule}`,
+  ];
+  if (day.players === 0) {
+    lines.push(
+      'Nobody has tried it yet. Be the first explorer, and the first to leave a trap.'
+    );
+  } else {
+    const people =
+      day.players === 1 ? '1 explorer' : `${day.players} explorers`;
+    lines.push(
+      `So far: ${people} · ${day.escaped} got out · ${day.died} caught by the room.`
+    );
+    const best = [
+      day.trapper && day.trapper.caught > 0
+        ? `Deadliest trapper: ${day.trapper.name} (${day.trapper.caught} caught)`
+        : null,
+      day.richest && day.richest.gold > 0
+        ? `Richest escape: ${day.richest.name} (${day.richest.gold} gold)`
+        : null,
+    ].filter(Boolean);
+    if (best.length) lines.push(best.join('  \n'));
+  }
+  lines.push(
+    'Escape, pour a trap for the next player, then brag with your squares below. A new room opens at 00:00 UTC.'
+  );
+  return lines.join('\n\n');
+}
+
+/** Today's numbers for the pinned comment. */
+export async function roundup(
+  store: Store,
+  now: number
+): Promise<{ room: number; text: string }> {
+  const room = roomNumber(now);
+  const [stats, kills, gold] = await Promise.all([
+    store.hGetAll(keys.stats(room)),
+    store.zTop(keys.kills(room), 1),
+    store.zTop(keys.gold(room), 1),
+  ]);
+  const text = roundupText(room, {
+    players: Number(stats.players ?? 0),
+    escaped: Number(stats.escaped ?? 0),
+    died: Number(stats.died ?? 0),
+    trapper: kills[0]
+      ? { name: kills[0].member, caught: kills[0].score }
+      : null,
+    richest: gold[0] ? { name: gold[0].member, gold: gold[0].score } : null,
+  });
+  return { room, text };
+}
+
 /** Streak titles shown in flair: a visible reason to come back tomorrow. */
 const TITLES: [days: number, title: string][] = [
   [14, 'Master Trapper'],

@@ -3,6 +3,7 @@ import type { UiResponse } from '@devvit/web/shared';
 import { context, reddit } from '@devvit/web/server';
 import { resetRun } from '../core/daily';
 import { createPost } from '../core/post';
+import { pinRoundup } from '../core/roundup-post';
 import { redditStore as store } from '../core/reddit-store';
 
 export const menu = new Hono();
@@ -23,6 +24,7 @@ menu.post('/reset-run', async (c) => {
 menu.post('/post-create', async (c) => {
   try {
     const post = await createPost();
+    await pinRoundup(post.id);
     return c.json<UiResponse>({
       navigateTo: `https://reddit.com/r/${context.subredditName}/comments/${post.id}`,
     });
