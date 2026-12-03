@@ -429,6 +429,34 @@ const toast = (text: string) => {
   }
 };
 
+/** One of today's best lists: a ranked top three, your own name in gold. */
+const Leaderboard = ({
+  title,
+  icon,
+  rows,
+  you,
+}: {
+  title: string;
+  icon: ReactNode;
+  rows: { name: string; value: number }[];
+  you: string | null;
+}) => (
+  <section className="board-list">
+    <h3>
+      {icon}
+      {title}
+    </h3>
+    <ol>
+      {rows.map((r) => (
+        <li key={r.name} className={r.name === you ? 'you' : ''}>
+          <span className="who">u/{r.name}</span>
+          <b>{r.value}</b>
+        </li>
+      ))}
+    </ol>
+  </section>
+);
+
 /** The end of the day, as a card on top of the map. */
 const Results = ({ daily, run, hero, onShare, onSeeMap }: ResultsProps) => {
   const [posting, setPosting] = useState(false);
@@ -510,19 +538,24 @@ const Results = ({ daily, run, hero, onShare, onSeeMap }: ResultsProps) => {
           (boards ? (
             <div className="boards">
               {trappers.length > 0 && (
-                <p className="trappers">
-                  Deadliest trappers:{' '}
-                  {trappers
+                <Leaderboard
+                  title="Top trappers"
+                  icon={<Skull />}
+                  rows={trappers
                     .slice(0, 3)
-                    .map((t) => `u/${t.name} (${t.caught})`)
-                    .join(' · ')}
-                </p>
+                    .map((t) => ({ name: t.name, value: t.caught }))}
+                  you={daily.username}
+                />
               )}
               {richest.length > 0 && (
-                <p className="trappers">
-                  Richest:{' '}
-                  {richest.map((r) => `u/${r.name} (${r.gold})`).join(' · ')}
-                </p>
+                <Leaderboard
+                  title="Richest"
+                  icon={<Coin />}
+                  rows={richest
+                    .slice(0, 3)
+                    .map((r) => ({ name: r.name, value: r.gold }))}
+                  you={daily.username}
+                />
               )}
             </div>
           ) : (

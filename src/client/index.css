@@ -266,7 +266,8 @@ h2 {
   display: flex;
   align-items: center;
   gap: 3px;
-  font-family: var(--display);
+  /* Numbers in the plain font: the decorative one draws 1 like a letter I. */
+  font-family: var(--text);
   font-weight: 700;
   color: var(--gold);
 }
@@ -953,8 +954,77 @@ footer {
   font-size: 14px;
 }
 
+/* Today's best: two small ranked lists side by side, stacked on narrow phones. */
 .boards {
-  margin-top: 4px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 118px), 1fr));
+  gap: 6px;
+  margin-top: 8px;
+  text-align: left;
+}
+
+.board-list {
+  padding: 8px 10px 6px;
+  border-radius: 10px;
+  border: 1px solid #4a3e33;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.board-list h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  font-size: clamp(10.5px, 3.3vw, 12px);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.board-list h3 .art {
+  width: 18px;
+  height: 18px;
+}
+
+.board-list ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: rank;
+}
+
+.board-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 0;
+  font-size: 13px;
+  counter-increment: rank;
+}
+
+.board-list li::before {
+  content: counter(rank);
+  flex: none;
+  width: 1em;
+  color: var(--stone-400);
+  font-size: 11px;
+}
+
+/* Long usernames shorten with an ellipsis instead of breaking the card. */
+.board-list .who {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board-list b {
+  flex: none;
+  color: var(--gold);
+  font-family: var(--text);
+}
+
+.board-list li.you .who {
+  color: var(--gold);
 }
 
 button.link:not(.tile) {
@@ -1005,7 +1075,7 @@ button.link:not(.tile) {
 
 .stats b {
   display: block;
-  font-family: var(--display);
+  font-family: var(--text);
   font-size: 22px;
   line-height: 1.1;
   color: var(--torch);
