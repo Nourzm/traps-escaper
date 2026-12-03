@@ -59,7 +59,7 @@ and the game never seals the path or deals you your own trap, so the room is bui
 community and always solvable.
 
 What makes it a Reddit game:
-- **Your trap hurts real people.** Dying names who poured the pool ("Swept under! u/name's
+- **Your trap hurts real people.** Dying names who poured the pool ("Swept under! name's
   water"), and their catch count goes up. When you come back, the game tells you who your traps
   caught while you were away.
 - **A spoiler-free brag.** One tap posts your result in the comments as a row of squares, the way

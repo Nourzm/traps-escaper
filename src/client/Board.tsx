@@ -173,16 +173,13 @@ export const Board = ({ run, hero, avatars, deaths, event, onTile }: Props) => {
               <span key={`gold-${run.moves}`} className="fx-sparkle" />
             )}
             {death && (
-              <span
-                className="deaths"
-                title={death.names.map((n) => `u/${n}`).join(', ')}
-              >
+              <span className="deaths" title={death.names.join(', ')}>
                 <Skull />
                 {death.count}
               </span>
             )}
             {face && avatars[face] && (
-              <img className="owner" src={avatars[face]} alt={`u/${face}`} />
+              <img className="owner" src={avatars[face]} alt={face} />
             )}
           </button>
         );

@@ -272,7 +272,7 @@ function message(
   if (event?.kind === 'hit') {
     const kind = kindOf(event.trap);
     return event.trap.owner
-      ? `${HIT[kind]} u/${event.trap.owner}'s ${kind}. Back to the start.`
+      ? `${HIT[kind]} ${event.trap.owner}'s ${kind}. Back to the start.`
       : `${HIT[kind]} Back to the start.`;
   }
   if (event?.kind === 'fall') {
@@ -449,7 +449,7 @@ const Leaderboard = ({
     <ol>
       {rows.map((r) => (
         <li key={r.name} className={r.name === you ? 'you' : ''}>
-          <span className="who">u/{r.name}</span>
+          <span className="who">{r.name}</span>
           <b>{r.value}</b>
         </li>
       ))}

@@ -67,7 +67,7 @@ No account needed to try it: **Practice room** lets you play any day's room anyt
 - **Death map.** Inside the room the glow is your only hint. Once you're out, the board shows a
   skull and a count on every tile where someone died today, with the face of who fell there.
 - **Credit for catches.** When you die in a player's pool, the game names them ("Swept under!
-  u/name's water"). Their catch count goes up, and when they come back the game tells them who their
+  name's water"). Their catch count goes up, and when they come back the game tells them who their
   traps caught while they were away.
 - **Flair.** Your user flair shows a title that grows with your streak (Explorer, Apprentice at 3
   days, Trapper at 7, Master Trapper at 14) and your catches, e.g. `Trapper · 8 day streak · 12 caught`.
