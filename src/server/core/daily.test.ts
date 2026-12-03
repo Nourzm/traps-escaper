@@ -21,6 +21,7 @@ import {
 } from '../../shared/game';
 import {
   claimShare,
+  flairText,
   getState,
   move,
   resetRun,
@@ -211,6 +212,13 @@ void test('hidden traps are not sent to the player while walking', async () => {
   assert.equal(view.graves.length, 0);
   assert.equal(state.twist, 'gold');
   assert.equal(state.stats.players, 0, 'looking is not playing');
+});
+
+void test('flair titles grow with the streak', () => {
+  assert.equal(flairText(1, 0), 'Explorer · 1 day streak · 0 caught');
+  assert.equal(flairText(3, 2), 'Apprentice · 3 day streak · 2 caught');
+  assert.equal(flairText(7, 5), 'Trapper · 7 day streak · 5 caught');
+  assert.equal(flairText(30, 40), 'Master Trapper · 30 day streak · 40 caught');
 });
 
 void test('a moderator reset gives a fresh run in the same room', async () => {

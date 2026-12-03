@@ -119,7 +119,14 @@ async function trapsFrom(
     const trap = JSON.parse(raw) as Trap;
     const tile = moveTile(trap.tile, from, layout);
     if (tile === null) return [];
-    return [{ id, trap: { ...trap, tile }, room: day, served: Number(served[id] ?? 0) }];
+    return [
+      {
+        id,
+        trap: { ...trap, tile },
+        room: day,
+        served: Number(served[id] ?? 0),
+      },
+    ];
   });
 }
 
@@ -140,11 +147,14 @@ async function communityTraps(
       }
     }
     const all = (
-      await Promise.all(week.map((day) => trapsFrom(store, day, layout, player)))
+      await Promise.all(
+        week.map((day) => trapsFrom(store, day, layout, player))
+      )
     ).flat();
     return all.sort(
       (a, b) =>
-        (caught.get(b.trap.owner ?? '') ?? 0) - (caught.get(a.trap.owner ?? '') ?? 0) ||
+        (caught.get(b.trap.owner ?? '') ?? 0) -
+          (caught.get(a.trap.owner ?? '') ?? 0) ||
         b.room - a.room ||
         a.served - b.served
     );
@@ -213,6 +223,20 @@ async function recordFinish(store: Store, room: number, id: string) {
   await store.hSet(keys.user(id), 'lastRoom', String(room));
 }
 
+/** Streak titles shown in flair: a visible reason to come back tomorrow. */
+const TITLES: [days: number, title: string][] = [
+  [14, 'Master Trapper'],
+  [7, 'Trapper'],
+  [3, 'Apprentice'],
+  [0, 'Explorer'],
+];
+
+/** The player's flair, for example "Trapper · 8 day streak · 12 caught". */
+export function flairText(streak: number, caught: number): string {
+  const title = TITLES.find(([days]) => streak >= days)![1];
+  return `${title} · ${streak} day streak · ${caught} caught`;
+}
+
 /** How each step looks in a shared comment: what happened, never where. */
 const SQUARE: Record<Mark, string> = {
   stone: '🟫', // dry stone, nothing beside it
@@ -227,15 +251,21 @@ const SQUARE: Record<Mark, string> = {
 /** The run as rows of squares, like the grids people share for daily puzzles. */
 export function trailRows(run: Run): string {
   const squares = (run.trail ?? []).map((m) => SQUARE[m]);
-  const hearts = '❤️'.repeat(run.lives) + '🖤'.repeat(run.layout.lives - run.lives);
+  const hearts =
+    '❤️'.repeat(run.lives) + '🖤'.repeat(run.layout.lives - run.lives);
   const rows: string[] = [];
-  for (let i = 0; i < squares.length; i += 8) rows.push(squares.slice(i, i + 8).join(''));
+  for (let i = 0; i < squares.length; i += 8)
+    rows.push(squares.slice(i, i + 8).join(''));
   rows.push(hearts);
   // Two spaces end a line in Reddit's comment markdown.
   return rows.join('  \n');
 }
 
-export function shareText(room: number, run: Run, hero: Hero | null = null): string | null {
+export function shareText(
+  room: number,
+  run: Run,
+  hero: Hero | null = null
+): string | null {
   if (run.phase !== 'done') return null;
   const as = hero ? ` as ${heroName(hero)}` : '';
   const title = `Room #${room} (${TWISTS[run.layout.twist].name})${as}`;
@@ -243,7 +273,8 @@ export function shareText(room: number, run: Run, hero: Hero | null = null): str
   if (!run.escaped) return `${title}: the room got me.\n\n${grid}`;
   const coins = gold(run);
   const haul = coins ? ` with ${coins} gold` : '';
-  const trap = run.placed === null ? '' : ' I left a trap behind. Watch your step.';
+  const trap =
+    run.placed === null ? '' : ' I left a trap behind. Watch your step.';
   return `${title}: escaped in ${run.moves} steps${haul}.${trap}\n\n${grid}`;
 }
 
@@ -263,28 +294,38 @@ export async function getState(
   // Every death tile is a trap, so the death map waits until you're out.
   const byTile = new Map<number, Death>();
   if (run && run.phase !== 'walk') {
-    for (const { member } of await store.zTop(keys.graves(room), DEATHS_COUNTED)) {
+    for (const { member } of await store.zTop(
+      keys.graves(room),
+      DEATHS_COUNTED
+    )) {
       const [tile, name] = member.split('|');
-      const death = byTile.get(Number(tile)) ?? { tile: Number(tile), count: 0, names: [] };
+      const death = byTile.get(Number(tile)) ?? {
+        tile: Number(tile),
+        count: 0,
+        names: [],
+      };
       death.count++;
       if (death.names.length < 3) death.names.push(name!);
       byTile.set(death.tile, death);
     }
   }
   const deaths = [...byTile.values()].sort((a, b) => b.count - a.count);
-  const [stats, kills, richest, totalCaught, streak, shared, hero] = await Promise.all([
-    store.hGetAll(keys.stats(room)),
-    store.zTop(keys.kills(room), 5),
-    store.zTop(keys.gold(room), 3),
-    player ? store.hGet(keys.caught, player.name) : undefined,
-    player ? streakFor(store, room, player.id) : 0,
-    player ? store.hGet(keys.shared(room), player.id) : undefined,
-    player ? heroOf(store, player.id) : null,
-  ]);
+  const [stats, kills, richest, totalCaught, streak, shared, hero] =
+    await Promise.all([
+      store.hGetAll(keys.stats(room)),
+      store.zTop(keys.kills(room), 5),
+      store.zTop(keys.gold(room), 3),
+      player ? store.hGet(keys.caught, player.name) : undefined,
+      player ? streakFor(store, room, player.id) : 0,
+      player ? store.hGet(keys.shared(room), player.id) : undefined,
+      player ? heroOf(store, player.id) : null,
+    ]);
   // News for when you come back: catches since you were last told.
   let caughtSince = 0;
   if (player && !peek) {
-    const told = Number((await store.hGet(keys.user(player.id), 'toldCaught')) ?? 0);
+    const told = Number(
+      (await store.hGet(keys.user(player.id), 'toldCaught')) ?? 0
+    );
     caughtSince = Math.max(0, Number(totalCaught ?? 0) - told);
     if (caughtSince > 0) {
       await store.hSet(keys.user(player.id), 'toldCaught', String(totalCaught));
@@ -390,7 +431,9 @@ export async function claimShare(
 ): Promise<string | null> {
   const room = roomNumber(now);
   const run = await loadRun(store, room, player.id);
-  const text = run ? shareText(room, run, await heroOf(store, player.id)) : null;
+  const text = run
+    ? shareText(room, run, await heroOf(store, player.id))
+    : null;
   if (!text) return null;
   const first = await store.hSetNX(keys.shared(room), player.id, '1');
   await store.expire(keys.shared(room), KEEP_SECONDS);

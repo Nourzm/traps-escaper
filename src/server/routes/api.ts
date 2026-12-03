@@ -1,12 +1,16 @@
 import { Hono } from 'hono';
 import { context, reddit } from '@devvit/web/server';
-import type {
-  DailyState,
-  ErrorResponse,
-  MoveResponse,
-} from '../../shared/api';
+import type { DailyState, ErrorResponse, MoveResponse } from '../../shared/api';
 import { ELEMENTS, type Hero, type TrapKind } from '../../shared/game';
-import { claimShare, getState, move, place, setHero, type Player } from '../core/daily';
+import {
+  claimShare,
+  flairText,
+  getState,
+  move,
+  place,
+  setHero,
+  type Player,
+} from '../core/daily';
 import { redditStore as store } from '../core/reddit-store';
 
 export const api = new Hono();
@@ -51,7 +55,7 @@ async function updateFlair(player: Player) {
     await reddit.setUserFlair({
       subredditName,
       username: player.name,
-      text: `${state.streak} day streak · ${state.totalCaught} caught`,
+      text: flairText(state.streak, state.totalCaught),
     });
   } catch (error) {
     console.warn(`Could not set flair: ${error}`);
