@@ -16,7 +16,8 @@ Deadline: **Tue Dec 8, 2026, 6:00 pm PST = Wed Dec 9, 03:00 Algiers.** Target: D
 ## Still to do on Reddit
 - [ ] Play a full run on Reddit (use the post menu's **Reset my run today** to replay) and check:
       faces on the death map, the flair title, the brag comment's squares, the feed card's explorer line
-- [ ] Next day: confirm the scheduler posted a new room at 00:05 UTC
+- [x] Next day: the scheduler posted Room #6 on its own, and the streak counted (2 days) (2026-12-03)
+- [x] Seen on Reddit (2026-12-03): flair title, brag comment with the squares, feed card after playing
 - [ ] Make the test subreddit **public** (under 200 members), or install **devvit-dev-bot** on it so
       admins can join. Mod tools → Settings → privacy
 - [ ] Pin a demo post with the game in the subreddit
