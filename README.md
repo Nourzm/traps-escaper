@@ -1,6 +1,6 @@
 # Leave a Trap
 
-A daily dungeon room on Reddit. Get through it alive, then hide a trap for the next person.
+A daily temple room on Reddit. Get through it alive, then hide a trap for the next person.
 
 Every day at 00:00 UTC a new room opens: a 5 × 7 grid with you at the bottom and the door at the top.
 Some tiles hide traps. A few were set by the house; the rest were set by **other redditors who
@@ -30,17 +30,18 @@ gets the harder room.
 
 ## How to play
 
-1. Tap **Enter the room** on the post.
-2. Tap a tile next to you to step onto it.
+1. Tap **Enter the room** on the post. The first time, pick your element and look; three short
+   cards explain the rules (the **?** at the top brings them back).
+2. Tap a tile next to you and your character hops onto it.
 3. An **orange glow** on a tile you've stepped on means a pool sits right beside it. No glow
    means every tile next to it is safe.
-4. Step into a pool that can hurt you and you lose a heart and go back to the start. The trap stays
-   marked. You have **three hearts**.
-5. Reach the door to escape. Then **pick a pool and tap any dashed tile to pour it**. It goes into
-   the room for players who come after you, with your name on it.
-6. The results card shows how many escaped and died today, your streak, how many people your traps
-   have caught, and the deadliest trappers of the day.
-
+4. Step into a pool that can hurt you and you lose a heart and go back to the start. The pool stays
+   marked. You have **three hearts** (five on Saturday).
+5. Reach the door: **"You escaped!"** pops up and you pick a pool to hide for the next players, then
+   tap any dashed tile to pour it. It goes into their rooms with your name on it.
+6. Your result appears as a card on top of the map: your character cheering or sulking, how many
+   escaped and died today, your gold, your streak and the deadliest tile. **See the map** shows the
+   death map; **Brag in the comments** posts your run in one tap.
 **Gold.** Coins lie on the floor, mostly right beside traps. They only count if you get out,
 so every coin is a choice: play it safe, or get greedy. The richest escapers of the day are listed.
 
@@ -65,12 +66,15 @@ No account needed to try it: **Practice room** lets you play any day's room anyt
   trap gets its turn.
 - **Death map.** Inside the room the glow is your only hint. Once you're out, the board shows a
   skull and a count on every tile where someone died today, with the face of who fell there.
-- **Credit for catches.** When you die on a player's trap, the game names them ("SNAP! u/name's
-  trap"). Their catch count goes up, and the deadliest trappers are listed each day.
-- **Flair.** Your user flair shows your streak and catches, e.g. `3 day streak · 7 caught`.
-- **Comments.** After your run you can post your result as a comment. The game shows you the exact
-  text first, and it's once per room.
-- **Daily.** One shared room per day, same house traps for everyone, a streak for coming back.
+- **Credit for catches.** When you die in a player's pool, the game names them ("Swept under!
+  u/name's water"). Their catch count goes up, and when they come back the game tells them who their
+  traps caught while they were away.
+- **Flair.** Your user flair shows a title that grows with your streak (Explorer, Apprentice at 3
+  days, Trapper at 7, Master Trapper at 14) and your catches, e.g. `Trapper · 8 day streak · 12 caught`.
+- **Spoiler-free brag.** One tap posts your result as a comment with a row of squares, one per step
+  (🟫 stone, 🟧 glow, 🟨 gold, 🟪 wading, 💀 caught, 🕳️ fell, 🚪 escaped) and your hearts left. It
+  says what happened, never where. Once per room.
+- **The feed card** shows the day's twist and how many explorers have played and got out.- **Daily.** One shared room per day, same house traps for everyone, a streak for coming back.
 
 ## Fairness rules
 
@@ -80,6 +84,11 @@ No account needed to try it: **Practice room** lets you play any day's room anyt
 - You never meet your own trap.
 - The server keeps trap positions hidden until your run is over. The client only learns whether a tile it
   has stepped on has a trap beside it.
+
+## For moderators
+
+- A new room is posted every day at 00:05 UTC. **Open today's trap room** in the subreddit menu posts one by hand.
+- **Reset my run today (testing)** in a game post's menu clears your own run, trap and comment for today, so you can replay the daily room while testing. Only moderators see it.
 
 ## Tech
 

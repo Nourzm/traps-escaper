@@ -9,11 +9,13 @@ Deadline: **Tue Dec 8, 2026, 6:00 pm PST = Wed Dec 9, 03:00 Algiers.** Target: D
       death map, pool pop-up, phone layout
 - [x] v0.0.7 installed (2026-12-02): escape-then-trap order, result card over the map, one-tap brag,
       sounds, 320px text fixes
+- [x] Latest (2026-12-03): CC0 music and sounds, tile-row brag, how-to-play cards, crowd line,
+      hop/splash/sparkle/buzz, flair titles, moderator reset; Devpost draft and video script rewritten
 - [x] README.md describes the game and how to play
 
 ## Still to do on Reddit
-- [ ] Play a full run on Reddit and check: snoovatars on the death map, flair after finishing, comment
-      posts, the feed card's stats
+- [ ] Play a full run on Reddit (use the post menu's **Reset my run today** to replay) and check:
+      faces on the death map, the flair title, the brag comment's squares, the feed card's explorer line
 - [ ] Next day: confirm the scheduler posted a new room at 00:05 UTC
 - [ ] Make the test subreddit **public** (under 200 members), or install **devvit-dev-bot** on it so
       admins can join. Mod tools → Settings → privacy

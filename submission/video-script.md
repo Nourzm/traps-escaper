@@ -1,19 +1,25 @@
 # Demo video script (under 60 s)
 
-Record on the playtest subreddit at phone size, using Windows Game Bar (Win+G, free) or OBS (free).
-Upload to YouTube as **Unlisted** or **Public**: Devpost needs a link judges can open.
-Captions on screen work better than voice, but speak the lines if you prefer.
+Record on your phone in r/traps_escaper_dev with the phone's screen recorder (sound on, so the
+music and effects are in it). Upload to YouTube as **Unlisted** or **Public**: Devpost needs a link
+judges can open. Short captions on screen read well; speak the lines if you prefer.
+
+Before recording:
+- Have one or two friends play and die first, so the death map has skulls and faces.
+- Use the post's "…" menu, "Reset my run today (testing)", for a fresh run.
+- To show the first-time screens again, clear the app's data or use a second account.
 
 | Time | On screen | Caption / voice |
 | --- | --- | --- |
-| 0–5 s | The post in the feed: crest, today's stats, "Enter the room" | "Every day, one new room on Reddit." |
-| 5–15 s | Tap in. Step a few tiles; one tile glows orange | "An orange glow means a trap is right beside you." |
-| 15–22 s | Step on a trap: snap, shake, heart lost, back to start | "The traps were set by the redditors who escaped before you." |
-| 22–32 s | Walk to the door. The "hide your trap" screen appears; tap a dashed tile | "Get out, and you hide your own trap for whoever comes next." |
-| 32–42 s | Results card: the death map's skulls on the board, escaped/died, streak, deadliest trappers | "Catch people and climb the deadliest trappers list." |
-| 42–50 s | "Brag in the comments" → preview → posted comment; show your user flair | "Your streak and catches show up as flair. Bragging is one tap." |
-| 50–58 s | Back to the feed card. Title card: **Leave a Trap**, "New room daily at 00:00 UTC" | "Leave a Trap. See you tomorrow." |
+| 0–5 s | The post in the feed: logo, today's tablet with the explorer count, Pyra and Hydoros at the door | "Every day, one new room on Reddit." |
+| 5–10 s | Tap Enter the room. Pick Pyra; flick through the three how-to-play cards | "Pick your element: fire or water." |
+| 10–20 s | Hop a few tiles; one tile glows orange; wade through a lava pool safely | "An orange glow means a pool is beside you. Your own element can't hurt you." |
+| 20–27 s | Step into a player's water: red splash, heart lost, back to the start | "The other pools were poured by redditors who escaped before you." |
+| 27–37 s | Pick up gold (sparkle), reach the door; "You escaped!" pops up; pour lava on a tile | "Get out, and you hide a pool for whoever comes next." |
+| 37–47 s | The result card over the map; tap See the map to show the skulls and faces | "See where everyone died today." |
+| 47–55 s | Brag in the comments, then scroll to the comment with its row of squares; show your flair | "Brag in one tap, without spoilers. Your streak shows in your flair." |
+| 55–60 s | Back to the feed card. Text: **Leave a Trap**, "A new room every day" | "Leave a Trap. See you tomorrow." |
 
 Tips
-- For skulls on the death map, have a second account (or a friend) play and die first.
-- Keep it under 60 s; cut silence between taps.
+- Keep it under 60 s; cut the pauses between taps.
+- If the phone rings or a notification drops in, re-record that shot.

@@ -7,100 +7,123 @@ Paste each section into the matching Devpost field. Fill the **[brackets]** befo
 **Project name:** Leave a Trap
 
 **Elevator pitch (one line):**
-A daily dungeon room on Reddit where the traps were set by the redditors who escaped before you.
+A daily temple room on Reddit where the traps were poured by the redditors who escaped before you.
 
 **App link:** https://developers.reddit.com/apps/traps-escaper
 
-**Test subreddit:** https://www.reddit.com/r/[subreddit]  ·  **Demo post:** [post link]
+**Test subreddit:** https://www.reddit.com/r/traps_escaper_dev  ·  **Demo post:** [post link]
 
 **Repo:** [https://github.com/Nourzm/leave-a-trap, once it's public]
 
-**Video:** [YouTube/Vimeo link]
+**Video:** [YouTube link]
 
 ---
 
 ## Inspiration
 
-Most daily games are played next to other people: everyone solves the same puzzle, then compares scores.
-We wanted a daily game where you play *against* other people's choices. You get through the
-room, then you design part of tomorrow's danger for everyone else.
+Most daily games are played next to other people: everyone solves the same puzzle, then compares.
+We wanted a daily game where you play *against* other people's choices. You get out of the room,
+then you pour part of tomorrow's danger for everyone else.
 
 ## What it does
 
-Every day at 00:00 UTC a new room is posted: a 5 × 7 grid with the entrance at the bottom and the door at the top.
+Every day at 00:00 UTC a new room is posted to the subreddit: a grid of temple floor slabs with the
+entrance at the bottom and a door at the top.
 
-- Tap a tile next to you to step onto it. An **orange glow** means a trap is right beside you.
-- Step on a trap and you lose one of three hearts and go back to the start. The trap stays marked.
-- Reach the door to escape, then **hide your own trap** in the room. It goes into the rooms of
-  people who play after you, with your name on it.
+- **Pick your element once.** The first time you play you choose Pyr (Greek for fire) or Hydor
+  (water), and one of four characters: Pyra, Pyros, Hydora or Hydoros. Three short cards explain
+  the rules, and a ? brings them back anytime.
+- **Walk the room.** Tap a tile next to you and your character hops onto it. An **orange glow**
+  means a pool is right beside that tile, but not which one.
+- **Pools.** The house pours green poison and players pour black tar; both catch everyone. Lava
+  can't hurt Pyr and water can't hurt Hydor: you wade right through your own element. Step into
+  the wrong pool and you lose one of three hearts and go back to the start.
+- **Gold** lies beside the pools and only counts if you get out, so every run asks how greedy you
+  dare to be.
+- **Escape, then leave a trap.** Reaching the door opens "You escaped!", and you pick a pool to
+  hide for the next players. Carry out 3 gold and you can pour lava (catches only Hydor) or water
+  (catches only Pyr) instead of tar. Rooms deal lava and water in balance, so neither element gets
+  the harder room.
+- **The result** appears as a card on top of the map, with your character cheering or sulking,
+  the day's numbers and the deadliest tile. "See the map" shows the death map: a skull, a count
+  and a snoovatar on every tile where someone died today. It stays hidden until you're out, so it
+  never spoils the room.
 
-**Pyr or Hydor.** On your first visit you pick an element, Pyr (Greek for fire) or Hydor (water),
-and a look: Pyra, Pyros, Hydora or Hydoros. The house pours green poison, and players pour black tar
-that catches everyone. Carry 3 gold out and you can pour **lava** (catches only Hydor) or
-**water** (catches only Pyr) instead. The glow warns you about every pool, even the ones your
-element can wade through, and each room deals lava and water in balance.
-
-Gold coins lie beside the traps and only count if you get out, so every run asks how greedy
-you dare to be.
-
-**Every weekday has its own room:** Monday is pitch dark, Tuesday is a gold rush, Wednesday a maze,
-Thursday has two doors (one is a trap), Friday's floor crumbles behind you, Saturday is a bigger
-hall, and Sunday's room is built from the week's deadliest player traps. The feed post announces
-the day's twist, so there's a new reason to open it every day.
+**Every weekday has its own room**, with its own painted scene: Monday a pitch-dark crypt, Tuesday
+a gold-rush treasury, Wednesday a forest maze, Thursday a temple with two doors (one is a trap),
+Friday a volcano whose floor crumbles behind you, Saturday a great marble hall, and Sunday's Hall
+of Trappers, built from the week's deadliest player traps.
 
 Each room is a few house traps plus traps from real players. The least-used traps are dealt first,
-and the game never seals the path or gives you your own trap. So the room really is built
-by the community, and it's always solvable.
+and the game never seals the path or deals you your own trap, so the room is built by the
+community and always solvable.
 
 What makes it a Reddit game:
-- **A death map** after your run: a skull, a count and a snoovatar on every tile where someone died today.
-- **"SNAP! u/name's trap"**: dying names the trapper, whose catch count goes up. The results card
-  lists the deadliest trappers of the day.
-- **User flair** shows your streak and catches: `3 day streak · 7 caught`.
-- **One-tap result comment** (you see the exact text first, and it's once per room) brings the discussion into the
-  comments.
-- A **practice room** for anyone who wants another go or isn't logged in.
+- **Your trap hurts real people.** Dying names who poured the pool ("Swept under! u/name's
+  water"), and their catch count goes up. When you come back, the game tells you who your traps
+  caught while you were away.
+- **A spoiler-free brag.** One tap posts your result in the comments as a row of squares, the way
+  daily puzzles are shared: each step shows what happened (stone, glow, gold, skull, door), never
+  where.
+- **User flair** shows a title that grows with your streak, plus your catches:
+  `Trapper · 8 day streak · 12 caught`.
+- **The feed card** shows the day's twist and how many explorers have played and got out.
+- A **practice room** for any weekday, for another go or for visitors who aren't logged in.
 
-It's fun even if you're the first player of the day (house traps, practice room), and it gets
-meaner and funnier the more people play.
+It's fun even for the first player of the day (house traps, practice), and it gets meaner and
+funnier the more people play.
 
 ## How we built it
 
-Devvit Web: React 19 + Tailwind 4 on the client, Hono on the server, Redis for state, and the Devvit
-scheduler for the daily post.
-- The rules live in one shared, pure TypeScript module used by both the server (daily room) and
-  the client (practice room), with unit tests covering a year of generated rooms.
-- The server never sends hidden trap positions while you're playing. The client only learns whether a tile
-  has a trap beside it, so the answers can't be read from the network.
+Devvit Web: React 19 on the client, Hono on the server, Redis for state and the Devvit scheduler
+for the daily post.
+- The rules live in one pure TypeScript module shared by the server (the daily room) and the
+  client (practice), with 21 unit tests.
+- The server never sends hidden pool positions while you play, and the death map only once you're
+  out, so the answers can't be read from the network.
 - Redis: hashes for traps and stats, sorted sets for deaths and the deadliest trappers. Each day's
   data is kept for 14 days.
-- All art is inline SVG, built for the post's viewport, with reduced-motion support.
+- Every screen fits a phone without scrolling, checked from 320 px wide up to Reddit's desktop
+  view.
+- Art: the characters, pools, rooms, logo and board pieces were painted with ChatGPT's image
+  generation from our own descriptions; a small script cuts the sheets apart, cleans backgrounds
+  and shrinks everything to WebP (about 1 MB in all).
+- Sound: CC0 music ("The Old Tower Inn" by RandomMind) on the menus, a CC0 dungeon ambience by
+  JaggedStone inside rooms, and CC0 effects and jingles by Kenney. Sound and music each have a
+  switch.
 
 ## Challenges
 
-- **Fairness with player-made levels.** Players can place traps anywhere, so every player trap is checked with a
-  path search when the room is built, and one that would seal the room is skipped.
-- **Not spoiling it.** The feed card shows live stats without dealing you a room, so
-  scrolling past doesn't start your run.
-- **Fun from day one.** Judges and early players open the post when almost nobody has played yet.
-  House traps and the practice room make it a real game when you're alone, and other players
-  make it better.
+- **Fairness with player-made levels.** Players can pour anywhere, so every player trap is checked
+  with a path search when the room is built, and one that would seal the room is skipped.
+- **Not spoiling it.** Shared results show what happened, never where; the death map waits until
+  you're out; the feed card shows live numbers without dealing you a room.
+- **Fun from day one.** Judges and early players open the post when almost nobody has played.
+  House traps and the practice room make it a real game when you're alone.
+- **Sound on a phone.** Phones only allow audio after a tap, so the music starts on your first tap
+  in the game.
 
 ## Accomplishments
 
-A full daily loop: play, escape, place a trap, catch someone, get flair, brag in the comments. All of it
-fits on one phone screen with no tutorial.
+A full daily loop: pick an element, walk the room, escape, pour a trap, see the death map, brag in
+the comments, get flair, and come back to find out who your trap caught.
 
 ## What we learned
 
-[Your own words: e.g. Devvit Web, designing for a daily rhythm, …]
+[Your own words: for example Devvit Web, designing for a daily rhythm, working with generated art, …]
 
 ## What's next
 
-- Room themes (a different look for each weekday)
-- "Your trap caught 3 people today" summary when you come back
+- A pinned daily comment from the game with the day's deadliest trap
+- A weekly recap post for the Hall of Trappers
 - Moderator settings for room size and trap count
 
 ## Built with
 
-devvit, react, typescript, tailwindcss, vite, hono, redis
+devvit, react, typescript, vite, hono, redis, web-audio
+
+## Credits
+
+Music and sounds are CC0: "The Old Tower Inn" by RandomMind, "Loopable Dungeon Ambience" by
+JaggedStone, and Kenney's "50 RPG sound effects" and "85 Short music jingles" (all on
+OpenGameArt). Fonts: Cinzel Decorative and Lora (Google Fonts, OFL).
