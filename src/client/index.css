@@ -35,7 +35,11 @@ body {
   color: var(--parchment);
   background-color: var(--stone-900);
   background-image:
-    radial-gradient(ellipse at 50% -10%, rgba(255, 159, 28, 0.18), transparent 55%),
+    radial-gradient(
+      ellipse at 50% -10%,
+      rgba(255, 159, 28, 0.18),
+      transparent 55%
+    ),
     radial-gradient(ellipse at 50% 120%, rgba(0, 0, 0, 0.8), transparent 60%),
     linear-gradient(var(--stone-900), var(--stone-950));
   background-attachment: fixed;
@@ -67,7 +71,11 @@ main.wide {
  */
 main[data-twist] {
   background:
-    radial-gradient(ellipse 80% 65% at 50% 45%, transparent 40%, rgba(0, 0, 0, 0.55)),
+    radial-gradient(
+      ellipse 80% 65% at 50% 45%,
+      transparent 40%,
+      rgba(0, 0, 0, 0.55)
+    ),
     var(--room) center / cover no-repeat,
     var(--wall-b, #120e0b);
   background-attachment: fixed;
@@ -213,7 +221,12 @@ header h1 {
   white-space: nowrap;
 }
 
-header .hearts {
+/* Hearts, with the way out under them. */
+.hud-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
   justify-self: end;
 }
 
@@ -477,11 +490,19 @@ main.wide .hearts {
 }
 
 .tile.grave::after {
-  background: radial-gradient(circle at 50% 60%, rgba(170, 30, 30, 0.5), transparent 72%);
+  background: radial-gradient(
+    circle at 50% 60%,
+    rgba(170, 30, 30, 0.5),
+    transparent 72%
+  );
 }
 
 .tile.yours::after {
-  background: radial-gradient(circle at 50% 50%, rgba(179, 140, 255, 0.5), transparent 72%);
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(179, 140, 255, 0.5),
+    transparent 72%
+  );
 }
 
 .tile.wall {
@@ -539,7 +560,9 @@ main.wide .hearts {
 }
 
 .board.dark .tile {
-  transition: filter 0.25s, opacity 0.25s;
+  transition:
+    filter 0.25s,
+    opacity 0.25s;
 }
 
 .board.dark .tile.unlit {
@@ -569,12 +592,20 @@ button:focus-visible {
 
 .tile.pool-lava.seen::after,
 .tile.pool-lava.grave::after {
-  background: radial-gradient(circle, rgba(255, 110, 40, 0.35), transparent 72%);
+  background: radial-gradient(
+    circle,
+    rgba(255, 110, 40, 0.35),
+    transparent 72%
+  );
 }
 
 .tile.pool-water.seen::after,
 .tile.pool-water.grave::after {
-  background: radial-gradient(circle, rgba(60, 150, 255, 0.35), transparent 72%);
+  background: radial-gradient(
+    circle,
+    rgba(60, 150, 255, 0.35),
+    transparent 72%
+  );
 }
 
 /* ---------- Choosing a character and a pool ---------- */
@@ -682,7 +713,9 @@ button.hero .art {
 
 button.hero.picked {
   border-color: var(--gold);
-  box-shadow: 0 0 0 2px var(--gold), 0 0 16px rgba(255, 209, 102, 0.35);
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 0 16px rgba(255, 209, 102, 0.35);
 }
 
 /* Pop-ups over the dimmed map: escaping (pick a pool) and the day's result. */
@@ -1187,7 +1220,11 @@ blockquote {
 
 main.splash[data-twist] {
   background:
-    radial-gradient(ellipse 80% 60% at 50% 50%, rgba(0, 0, 0, 0.35), transparent 70%),
+    radial-gradient(
+      ellipse 80% 60% at 50% 50%,
+      rgba(0, 0, 0, 0.35),
+      transparent 70%
+    ),
     url('./art/bg-intro.webp') center top / cover no-repeat,
     #0a0e0c;
 }
@@ -1355,10 +1392,22 @@ main.splash > :not(.crest) {
 }
 
 /* A hop: from the neighbouring tile, up in an arc, down onto this one. */
-.tile .hop.from-left { --hx: -1; --hy: 0; }
-.tile .hop.from-right { --hx: 1; --hy: 0; }
-.tile .hop.from-above { --hx: 0; --hy: -1; }
-.tile .hop.from-below { --hx: 0; --hy: 1; }
+.tile .hop.from-left {
+  --hx: -1;
+  --hy: 0;
+}
+.tile .hop.from-right {
+  --hx: 1;
+  --hy: 0;
+}
+.tile .hop.from-above {
+  --hx: 0;
+  --hy: -1;
+}
+.tile .hop.from-below {
+  --hx: 0;
+  --hy: 1;
+}
 
 .tile .hop[class*='from-'] {
   animation: hop 0.24s ease-out;
@@ -1369,7 +1418,8 @@ main.splash > :not(.crest) {
     translate: calc(var(--hx) * (100cqw + 5px)) calc(var(--hy) * (100cqw + 5px));
   }
   50% {
-    translate: calc(var(--hx) * (50cqw + 2px)) calc(var(--hy) * (50cqw + 2px) - 22cqw);
+    translate: calc(var(--hx) * (50cqw + 2px))
+      calc(var(--hy) * (50cqw + 2px) - 22cqw);
   }
   to {
     translate: 0 0;

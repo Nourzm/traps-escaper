@@ -1,6 +1,6 @@
 import './index.css';
 
-import { navigateTo, showToast } from '@devvit/web/client';
+import { exitExpandedMode, navigateTo, showToast } from '@devvit/web/client';
 import { StrictMode, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import type {
@@ -208,6 +208,34 @@ const HowTo = ({ hero, onClose }: { hero: Hero; onClose: () => void }) => {
     </div>
   );
 };
+
+/** Closes the game and goes back to the post in the feed. */
+const LeaveButton = () => (
+  <button
+    className="audio leave"
+    aria-label="Leave the game"
+    title="Leave the game"
+    onClick={(e) => {
+      try {
+        exitExpandedMode(e.nativeEvent);
+      } catch (error) {
+        // Already in the feed (or a local preview): nothing to close.
+        console.warn(error);
+      }
+    }}
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M10 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M14 8l4 4-4 4M18 12H9"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  </button>
+);
 
 const HelpIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -701,7 +729,9 @@ const Game = () => {
     return (
       <main data-twist={twist}>
         <div className="audio-corner">
-          <AudioToggles />
+          <AudioToggles>
+            <LeaveButton />
+          </AudioToggles>
         </div>
         <HeroPicker current={hero} onPick={room.pickHero} />
       </main>
@@ -751,15 +781,18 @@ const Game = () => {
             {info.name}
           </span>
         </div>
-        <span
-          className="hearts"
-          aria-label={run ? `${run.lives} lives left` : undefined}
-        >
-          {run &&
-            [...Array(run.maxLives).keys()].map((i) => (
-              <Heart key={i} full={i < run.lives} />
-            ))}
-        </span>
+        <div className="hud-right">
+          <span
+            className="hearts"
+            aria-label={run ? `${run.lives} lives left` : undefined}
+          >
+            {run &&
+              [...Array(run.maxLives).keys()].map((i) => (
+                <Heart key={i} full={i < run.lives} />
+              ))}
+          </span>
+          <LeaveButton />
+        </div>
       </header>
       {!isPractice && daily.room !== daily.today && (
         <p className="notice archive" role="status">
