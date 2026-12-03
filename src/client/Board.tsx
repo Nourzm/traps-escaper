@@ -1,5 +1,12 @@
+import { useState } from 'react';
 import type { Death } from '../shared/api';
-import { kindOf, tileCount, type Hero as HeroType, type RunView } from '../shared/game';
+import {
+  kindOf,
+  tileCount,
+  type Hero as HeroType,
+  type MoveEvent,
+  type RunView,
+} from '../shared/game';
 import { Coin, Crack, Door, Grave, Hero, Pool, Skull, Wall } from './art';
 
 type Props = {
@@ -8,10 +15,46 @@ type Props = {
   avatars: Record<string, string>;
   /** Today's death map; only sent once the player is out of the room. */
   deaths: Death[];
+  /** The last move, for its splash or sparkle. */
+  event: MoveEvent | null;
   onTile: (tile: number) => void;
 };
 
-export const Board = ({ run, hero, avatars, deaths, onTile }: Props) => {
+/** Which way the hero hops in: only a step to a neighbour hops. */
+function hopFrom(from: number, to: number, width: number): string {
+  const dx = (from % width) - (to % width);
+  const dy = Math.floor(from / width) - Math.floor(to / width);
+  if (Math.abs(dx) + Math.abs(dy) !== 1) return '';
+  return dx > 0
+    ? 'from-right'
+    : dx < 0
+      ? 'from-left'
+      : dy > 0
+        ? 'from-below'
+        : 'from-above';
+}
+
+export const Board = ({ run, hero, avatars, deaths, event, onTile }: Props) => {
+  // Where the hero stood before this move, so a step can hop from there.
+  // Worked out once per move (React's "adjust state while rendering"), so
+  // later re-renders don't cut the hop short.
+  const { width, pos, moves } = run;
+  const [track, setTrack] = useState({ pos, moves, hop: '' });
+  let hop = track.hop;
+  if (track.moves !== moves) {
+    hop = hopFrom(track.pos, pos, width);
+    setTrack({ pos, moves, hop });
+  }
+  // A splash where a pool was touched, a sparkle where gold was picked up.
+  const splashAt =
+    event?.kind === 'hit' || event?.kind === 'wade' ? event.trap.tile : null;
+  const sparkleAt =
+    (event?.kind === 'step' ||
+      event?.kind === 'wade' ||
+      event?.kind === 'escape') &&
+    event.coin
+      ? run.pos
+      : null;
   const died = new Map(deaths.map((d) => [d.tile, d]));
   const seen = new Map(run.seen.map((s) => [s.tile, s.draft]));
   const graves = new Map(run.graves.map((g) => [g.tile, g]));
@@ -68,7 +111,9 @@ export const Board = ({ run, hero, avatars, deaths, onTile }: Props) => {
                   <Pool kind={kindOf(trap)} />
                 </span>
               )}
-              <Hero hero={hero} />
+              <span key={run.moves} className={hop ? `hop ${hop}` : 'hop'}>
+                <Hero hero={hero} />
+              </span>
             </>
           );
           what = trap ? `you, wading through ${kindOf(trap)}` : 'you';
@@ -116,8 +161,22 @@ export const Board = ({ run, hero, avatars, deaths, onTile }: Props) => {
             }`}
           >
             {art}
+            {tile === splashAt && event && (
+              <span
+                key={`splash-${run.moves}`}
+                className={
+                  event.kind === 'hit' ? 'fx-splash hurt' : 'fx-splash'
+                }
+              />
+            )}
+            {tile === sparkleAt && (
+              <span key={`gold-${run.moves}`} className="fx-sparkle" />
+            )}
             {death && (
-              <span className="deaths" title={death.names.map((n) => `u/${n}`).join(', ')}>
+              <span
+                className="deaths"
+                title={death.names.map((n) => `u/${n}`).join(', ')}
+              >
                 <Skull />
                 {death.count}
               </span>

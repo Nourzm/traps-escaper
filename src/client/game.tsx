@@ -584,7 +584,16 @@ const Game = () => {
   // Each move plays its sound; buttons give a soft pluck. The first tap
   // anywhere starts the music (phones only allow audio after a tap).
   useEffect(() => {
-    if (event) soundFor(event).forEach(play);
+    if (!event) return;
+    soundFor(event).forEach(play);
+    // A buzz when a pool or the floor gets you (Android phones; iPhones ignore it).
+    if ((event.kind === 'hit' || event.kind === 'fall') && soundOn()) {
+      try {
+        navigator.vibrate?.(event.dead ? [90, 60, 180] : 120);
+      } catch {
+        // No vibration here.
+      }
+    }
   }, [event]);
   // Walking a room: wind and suspense. Menus and pop-ups: the music.
   const inRoom = !!hero && run?.phase === 'walk' && !picking;
@@ -743,6 +752,7 @@ const Game = () => {
             hero={hero}
             avatars={daily.avatars}
             deaths={isPractice ? [] : daily.deaths}
+            event={event}
             onTile={(tile) => {
               if (run.phase === 'place') play('pour');
               room.tap(tile, poured);

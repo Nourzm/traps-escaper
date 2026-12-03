@@ -349,6 +349,8 @@ main.wide .hearts {
 .tile {
   position: relative;
   isolation: isolate;
+  /* Lets a hop measure in tiles (cqw), for the jump from the tile next door. */
+  container-type: inline-size;
   aspect-ratio: 1;
   padding: 7%;
   border: 0;
@@ -403,7 +405,15 @@ main.wide .hearts {
   z-index: 5;
 }
 
-.tile > .hero-art {
+/* The hero's wrapper: it fills the tile, and hops in from the last one. */
+.tile .hop {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.tile .hop > .hero-art {
   position: absolute;
   left: 50%;
   bottom: 14%;
@@ -414,7 +424,7 @@ main.wide .hearts {
   filter: drop-shadow(0 5px 4px rgba(0, 0, 0, 0.75));
 }
 
-.tile .under + .hero-art {
+.tile .under + .hop > .hero-art {
   bottom: 22%;
 }
 
@@ -1245,5 +1255,92 @@ main.splash > :not(.crest) {
 
   .board.dark .tile {
     transition: none;
+  }
+}
+
+/* A hop: from the neighbouring tile, up in an arc, down onto this one. */
+.tile .hop.from-left { --hx: -1; --hy: 0; }
+.tile .hop.from-right { --hx: 1; --hy: 0; }
+.tile .hop.from-above { --hx: 0; --hy: -1; }
+.tile .hop.from-below { --hx: 0; --hy: 1; }
+
+.tile .hop[class*='from-'] {
+  animation: hop 0.24s ease-out;
+}
+
+@keyframes hop {
+  from {
+    translate: calc(var(--hx) * (100cqw + 5px)) calc(var(--hy) * (100cqw + 5px));
+  }
+  50% {
+    translate: calc(var(--hx) * (50cqw + 2px)) calc(var(--hy) * (50cqw + 2px) - 22cqw);
+  }
+  to {
+    translate: 0 0;
+  }
+}
+
+/* A ring spreading over a pool that was touched: green, or red when it caught you. */
+.tile .fx-splash {
+  position: absolute;
+  inset: 18%;
+  z-index: 4;
+  border-radius: 50%;
+  border: 3px solid rgba(140, 255, 120, 0.9);
+  pointer-events: none;
+  animation: splash 0.6s ease-out forwards;
+}
+
+.tile .fx-splash.hurt {
+  border-color: rgba(255, 90, 70, 0.95);
+}
+
+@keyframes splash {
+  from {
+    transform: scale(0.3);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+/* Gold picked up: a quick burst of sparkles. */
+.tile .fx-sparkle {
+  position: absolute;
+  inset: -10%;
+  z-index: 4;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 20% 30%, #fff6c8 0 3px, transparent 4px),
+    radial-gradient(circle at 78% 22%, #ffd700 0 3px, transparent 4px),
+    radial-gradient(circle at 70% 75%, #fff6c8 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 28% 78%, #ffd700 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 50% 10%, #ffe88a 0 2px, transparent 3px);
+  animation: sparkle 0.7s ease-out forwards;
+}
+
+@keyframes sparkle {
+  from {
+    transform: scale(0.4) rotate(0deg);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.25) rotate(25deg);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile .hop[class*='from-'],
+  .tile .fx-splash,
+  .tile .fx-sparkle {
+    animation: none;
+  }
+
+  .tile .fx-splash,
+  .tile .fx-sparkle {
+    display: none;
   }
 }
