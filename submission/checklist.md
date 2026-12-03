@@ -11,6 +11,7 @@ Deadline: **Tue Dec 8, 2026, 6:00 pm PST = Wed Dec 9, 03:00 Algiers.** Target: D
       sounds, 320px text fixes
 - [x] Latest (2026-12-03): CC0 music and sounds, tile-row brag, how-to-play cards, crowd line,
       hop/splash/sparkle/buzz, flair titles, moderator reset; Devpost draft and video script rewritten
+- [x] Pinned daily comment from the game, and MP3 sounds for every phone (2026-12-03)
 - [x] README.md describes the game and how to play
 
 ## Still to do on Reddit

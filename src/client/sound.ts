@@ -7,22 +7,23 @@
 // - Kenney's "50 RPG sound effects": steps, coins, book, page and creak.
 // - Kenney's "85 Short music jingles" (pizzicato): winning, losing a heart, losing.
 // The glow, wading and pouring have no recording and are made in code.
+// All recordings are MP3, which every phone plays (older iPhones don't play OGG).
 import track from './art/music-old-tower-inn.mp3';
-import coin1 from './sfx/coin-1.ogg';
-import coin2 from './sfx/coin-2.ogg';
-import creak from './sfx/creak.ogg';
-import hurt from './sfx/hurt.ogg';
-import lose from './sfx/lose.ogg';
-import page1 from './sfx/page-1.ogg';
-import page2 from './sfx/page-2.ogg';
-import ambience from './sfx/room-ambience.ogg';
-import step1 from './sfx/step-1.ogg';
-import step2 from './sfx/step-2.ogg';
-import step3 from './sfx/step-3.ogg';
-import step4 from './sfx/step-4.ogg';
-import step5 from './sfx/step-5.ogg';
-import tap from './sfx/tap.ogg';
-import win from './sfx/win.ogg';
+import coin1 from './sfx/coin-1.mp3';
+import coin2 from './sfx/coin-2.mp3';
+import creak from './sfx/creak.mp3';
+import hurt from './sfx/hurt.mp3';
+import lose from './sfx/lose.mp3';
+import page1 from './sfx/page-1.mp3';
+import page2 from './sfx/page-2.mp3';
+import ambience from './sfx/room-ambience.mp3';
+import step1 from './sfx/step-1.mp3';
+import step2 from './sfx/step-2.mp3';
+import step3 from './sfx/step-3.mp3';
+import step4 from './sfx/step-4.mp3';
+import step5 from './sfx/step-5.mp3';
+import tap from './sfx/tap.mp3';
+import win from './sfx/win.mp3';
 
 export type Sound =
   | 'tap'
