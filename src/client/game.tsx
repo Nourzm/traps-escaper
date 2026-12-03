@@ -1,6 +1,6 @@
 import './index.css';
 
-import { showToast } from '@devvit/web/client';
+import { navigateTo, showToast } from '@devvit/web/client';
 import { StrictMode, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import type {
@@ -568,12 +568,24 @@ const Results = ({ daily, run, hero, onShare, onSeeMap }: ResultsProps) => {
   );
 };
 /** Practice: pick any weekday's room, in a pop-up over the map. */
+/** Opens another day's post (the archive), the Reddit way. */
+const goTo = (url: string) => {
+  try {
+    navigateTo(url);
+  } catch {
+    // Outside Reddit there is nowhere to go.
+  }
+};
+
 const Picker = ({
   onPick,
   onClose,
+  past,
 }: {
   onPick: (twist: Twist) => void;
   onClose: () => void;
+  /** Past days' rooms that are still open, with their posts. */
+  past: DailyState['archive'];
 }) => (
   <div className="sheet-backdrop">
     <div
@@ -582,7 +594,23 @@ const Picker = ({
       aria-modal="true"
       aria-labelledby="practice-title"
     >
-      <h2 id="practice-title">Practice room</h2>
+      {past.length > 0 && (
+        <>
+          <h2 id="practice-title">Past rooms</h2>
+          <p>
+            The last few days' real rooms, with their players' traps. Just for
+            fun.
+          </p>
+          <div className="past">
+            {past.map((p) => (
+              <button key={p.room} onClick={() => p.url && goTo(p.url)}>
+                #{p.room} <small>{TWISTS[p.twist].day.slice(0, 3)}</small>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <h2 id={past.length > 0 ? undefined : 'practice-title'}>Practice room</h2>
       <p>Try any day's room. It doesn't count.</p>
       <div className="days">
         {[...WEEK.slice(1), WEEK[0]].map((twist) => (
@@ -654,6 +682,7 @@ const Game = () => {
   }
 
   const twist = run?.twist ?? daily.twist;
+  const { todayUrl } = daily;
   // Out of today's room: the results sit in a card on top of the map.
   const done = !isPractice && run?.phase === 'done';
   // The pool pop-up shows once per escape, until a pool is picked.
@@ -732,6 +761,16 @@ const Game = () => {
             ))}
         </span>
       </header>
+      {!isPractice && daily.room !== daily.today && (
+        <p className="notice archive" role="status">
+          Past room, open a few more days. No streak here.{' '}
+          {todayUrl && (
+            <button className="link inline" onClick={() => goTo(todayUrl)}>
+              Today's room
+            </button>
+          )}
+        </p>
+      )}
       {!isPractice && daily.caughtSince > 0 && (
         <p className="notice" role="status">
           While you were away, your traps caught {daily.caughtSince}{' '}
@@ -799,7 +838,11 @@ const Game = () => {
       )}
 
       {picking ? (
-        <Picker onPick={pick} onClose={() => setPicking(false)} />
+        <Picker
+          onPick={pick}
+          onClose={() => setPicking(false)}
+          past={daily.archive.filter((p) => p.url && p.room !== daily.room)}
+        />
       ) : (
         <footer>
           {isPractice ? (

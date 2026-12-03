@@ -8,6 +8,10 @@ import {
   getState,
   move,
   place,
+  playableRoom,
+  roomNumber,
+  roomOfPost,
+  savePost,
   setHero,
   type Player,
 } from '../core/daily';
@@ -23,11 +27,44 @@ async function currentPlayer(): Promise<Player | null> {
   return name ? { id, name } : null;
 }
 
+type PostId = Parameters<typeof reddit.getPostById>[0];
+const isPostId = (s: string): s is PostId => s.startsWith('t3_');
+
+/**
+ * The room this post plays: its own day's while it is in the archive, else
+ * today's. Posts made before rooms were recorded are dated by when they were made.
+ */
+async function postRoom(): Promise<number> {
+  const now = Date.now();
+  const { postId } = context;
+  if (!postId || !isPostId(postId)) return roomNumber(now);
+  let room = await roomOfPost(store, postId);
+  if (room === null) {
+    try {
+      const post = await reddit.getPostById(postId);
+      room = roomNumber(post.createdAt.getTime());
+      await savePost(
+        store,
+        room,
+        `https://www.reddit.com${post.permalink}`,
+        postId
+      );
+    } catch (error) {
+      console.warn(`Could not date post ${postId}: ${error}`);
+      return roomNumber(now);
+    }
+  }
+  return playableRoom(now, room);
+}
+
 async function stateFor(
   player: Player | null,
   peek = false
 ): Promise<DailyState> {
-  const state = await getState(store, Date.now(), player, { peek });
+  const state = await getState(store, Date.now(), player, {
+    peek,
+    room: await postRoom(),
+  });
   const names = new Set<string>();
   // Faces on the three deadliest tiles of the death map.
   state.deaths.slice(0, 3).forEach((d) => d.names[0] && names.add(d.names[0]));
@@ -94,7 +131,13 @@ api.post('/move', async (c) => {
   if (!player) return c.json(fail('Log in to play the daily room.'), 401);
   const tile = await readTile(c.req.json());
   if (tile === null) return c.json(fail('Bad tile.'), 400);
-  const { event, finished } = await move(store, Date.now(), player, tile);
+  const { event, finished } = await move(
+    store,
+    Date.now(),
+    player,
+    tile,
+    await postRoom()
+  );
   if (finished) {
     await updateFlair(player);
     await refreshRoundup(context.postId);
@@ -108,7 +151,10 @@ api.post('/place', async (c) => {
   const body = c.req.json();
   const tile = await readTile(body);
   const kind = await readKind(body);
-  if (tile === null || !(await place(store, Date.now(), player, tile, kind))) {
+  if (
+    tile === null ||
+    !(await place(store, Date.now(), player, tile, kind, await postRoom()))
+  ) {
     return c.json(fail("A trap can't go there."), 400);
   }
   return c.json<DailyState>(await stateFor(player));
@@ -128,7 +174,7 @@ api.post('/share', async (c) => {
   const player = await currentPlayer();
   const { postId } = context;
   if (!player || !postId) return c.json(fail('Log in to comment.'), 401);
-  const text = await claimShare(store, Date.now(), player);
+  const text = await claimShare(store, Date.now(), player, await postRoom());
   if (!text) return c.json(fail('Nothing new to share.'), 400);
   await reddit.submitComment({ id: postId, text, runAs: 'USER' });
   return c.json<DailyState>(await stateFor(player));

@@ -54,6 +54,8 @@ const keys = {
   shared: (room: number) => `room:${room}:shared`,
   user: (id: string) => `user:${id}`, // streak, lastRoom
   caught: 'caught:all', // hash name -> lifetime catches
+  post: (room: number) => `room:${room}:post`, // the day's post link
+  postRoom: (postId: string) => `post:${postId}:room`, // which room a post plays
 };
 
 async function loadRun(
@@ -266,12 +268,12 @@ export function roundupText(room: number, day: Roundup): string {
   return lines.join('\n\n');
 }
 
-/** Today's numbers for the pinned comment. */
+/** A room's numbers for its post's pinned comment (today's by default). */
 export async function roundup(
   store: Store,
-  now: number
+  now: number,
+  room = roomNumber(now)
 ): Promise<{ room: number; text: string }> {
-  const room = roomNumber(now);
   const [stats, kills, gold] = await Promise.all([
     store.hGetAll(keys.stats(room)),
     store.zTop(keys.kills(room), 1),
@@ -344,13 +346,51 @@ export function shareText(
   return `${title}: escaped in ${run.moves} steps${haul}.${trap}\n\n${grid}`;
 }
 
+/** Remembers which post is a room's, for the archive and "Today's room". */
+export async function savePost(
+  store: Store,
+  room: number,
+  url: string,
+  postId: string
+) {
+  await store.set(keys.post(room), url);
+  await store.expire(keys.post(room), KEEP_SECONDS);
+  await store.set(keys.postRoom(postId), String(room));
+  await store.expire(keys.postRoom(postId), KEEP_SECONDS);
+}
+
+/** The room a post was made for, if we recorded it. */
+export async function roomOfPost(
+  store: Store,
+  postId: string
+): Promise<number | null> {
+  const saved = await store.get(keys.postRoom(postId));
+  return saved ? Number(saved) : null;
+}
+
+/** How many past days' rooms stay playable in the archive. */
+export const ARCHIVE_DAYS = 7;
+
+/**
+ * The room a post plays: its own day's, while it is still in the archive.
+ * Anything else (no post, a future room, a room too old) plays today's.
+ */
+export function playableRoom(now: number, wanted?: number | null): number {
+  const today = roomNumber(now);
+  if (!wanted || wanted > today || today - wanted >= ARCHIVE_DAYS) return today;
+  return wanted;
+}
+
 export async function getState(
   store: Store,
   now: number,
   player: Player | null,
-  { peek = false } = {}
+  {
+    peek = false,
+    room = roomNumber(now),
+  }: { peek?: boolean; room?: number } = {}
 ): Promise<DailyState> {
-  const room = roomNumber(now);
+  const today = roomNumber(now);
   // Peeking (the feed preview) must not deal the viewer a room.
   const run = !player
     ? null
@@ -382,7 +422,8 @@ export async function getState(
       store.zTop(keys.kills(room), 5),
       store.zTop(keys.gold(room), 3),
       player ? store.hGet(keys.caught, player.name) : undefined,
-      player ? streakFor(store, room, player.id) : 0,
+      // The streak is always today's, whichever room is open.
+      player ? streakFor(store, today, player.id) : 0,
       player ? store.hGet(keys.shared(room), player.id) : undefined,
       player ? heroOf(store, player.id) : null,
     ]);
@@ -397,8 +438,21 @@ export async function getState(
       await store.hSet(keys.user(player.id), 'toldCaught', String(totalCaught));
     }
   }
+  // The archive: the last few days' rooms, with their posts where we know them.
+  const days = [...Array(ARCHIVE_DAYS).keys()]
+    .map((i) => today - i)
+    .filter((r) => r >= 1);
+  const urls = await Promise.all(days.map((r) => store.get(keys.post(r))));
+  const archive = days.map((r, i) => ({
+    room: r,
+    twist: twistFor(r),
+    url: urls[i] ?? null,
+  }));
   return {
     room,
+    today,
+    todayUrl: urls[0] ?? null,
+    archive,
     twist: twistFor(room),
     caughtSince,
     loggedIn: player !== null,
@@ -425,9 +479,9 @@ export async function move(
   store: Store,
   now: number,
   player: Player,
-  tile: number
+  tile: number,
+  room = roomNumber(now)
 ): Promise<{ event: MoveEvent; finished: boolean }> {
-  const room = roomNumber(now);
   const before = await openRun(store, room, player);
   const { run, event } = applyMove(before, tile);
   if (event.kind === 'illegal') return { event, finished: false };
@@ -452,7 +506,9 @@ export async function move(
     if (coins > 0) await store.zAdd(keys.gold(room), player.name, coins);
   }
   const finished = run.phase !== 'walk';
-  if (finished) await recordFinish(store, room, player.id);
+  // Only today's room counts towards the streak; the archive is for fun.
+  if (finished && room === roomNumber(now))
+    await recordFinish(store, room, player.id);
   for (const key of [keys.graves, keys.stats, keys.kills, keys.gold]) {
     await store.expire(key(room), KEEP_SECONDS);
   }
@@ -464,9 +520,9 @@ export async function place(
   now: number,
   player: Player,
   tile: number,
-  kind: TrapKind = 'tar'
+  kind: TrapKind = 'tar',
+  room = roomNumber(now)
 ): Promise<boolean> {
-  const room = roomNumber(now);
   const before = await openRun(store, room, player);
   const run = placeTrap(before, tile, kind);
   if (run === before) return false;
@@ -493,9 +549,9 @@ export async function resetRun(store: Store, now: number, player: Player) {
 export async function claimShare(
   store: Store,
   now: number,
-  player: Player
+  player: Player,
+  room = roomNumber(now)
 ): Promise<string | null> {
-  const room = roomNumber(now);
   const run = await loadRun(store, room, player.id);
   const text = run
     ? shareText(room, run, await heroOf(store, player.id))

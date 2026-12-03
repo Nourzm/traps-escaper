@@ -7,7 +7,17 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
-import { getState, move, place, claimShare, setHero, type Player } from '../src/server/core/daily';
+import {
+  getState,
+  move,
+  place,
+  claimShare,
+  playableRoom,
+  roomNumber,
+  savePost,
+  setHero,
+  type Player,
+} from '../src/server/core/daily';
 import { memoryStore } from '../src/server/core/memory-store';
 import type { Store } from '../src/server/core/store';
 import { isProtected, neighbors, tileCount, type Run } from '../src/shared/game';
@@ -53,6 +63,11 @@ async function seed(now: number) {
   const day = Math.floor(now / DAY);
   if (seeded.has(day)) return;
   seeded.add(day);
+  // Pretend posts for the last week, so the archive has links.
+  for (let i = 0; i < 7; i++) {
+    const r = roomNumber(now) - i;
+    if (r >= 1) await savePost(store, r, `/game.html?room=${r}`, `t3_preview${r}`);
+  }
   for (const [i, name] of ['local_alice', 'local_bob'].entries()) {
     const p = { id: `t2_${name}`, name };
     const path = await safeRoute(store, now, p);
@@ -97,6 +112,8 @@ createServer(async (req, res) => {
   const name = params.get('as') ?? 'you';
   const now = Date.now() + Number(params.get('day') ?? 0) * DAY;
   const player: Player = { id: `t2_${name}`, name };
+  // ?room=N plays a past day's room, as its own post would.
+  const room = playableRoom(now, Number(params.get('room')) || null);
   const json = (data: unknown, status = 200) => {
     res.writeHead(status, { 'content-type': 'application/json' });
     res.end(JSON.stringify(data));
@@ -109,17 +126,17 @@ createServer(async (req, res) => {
       return json((JSON.parse((await store.get(`room:${room}:run:${player.id}`))!) as Run).traps);
     }
     if (url.pathname === '/api/state') {
-      return json(await getState(store, now, player, { peek: url.searchParams.get('peek') === '1' }));
+      return json(await getState(store, now, player, { peek: url.searchParams.get('peek') === '1', room }));
     }
     if (url.pathname === '/api/move') {
       const { tile } = await body(req);
-      const { event } = await move(store, now, player, tile!);
-      return json({ event, state: await getState(store, now, player) });
+      const { event } = await move(store, now, player, tile!, room);
+      return json({ event, state: await getState(store, now, player, { room }) });
     }
     if (url.pathname === '/api/place') {
       const { tile, kind } = await body(req);
-      if (!(await place(store, now, player, tile!, kind))) return json({ status: 'error', message: "A trap can't go there." }, 400);
-      return json(await getState(store, now, player));
+      if (!(await place(store, now, player, tile!, kind, room))) return json({ status: 'error', message: "A trap can't go there." }, 400);
+      return json(await getState(store, now, player, { room }));
     }
     if (url.pathname === '/api/hero') {
       const { element, look } = await body(req);
@@ -127,7 +144,7 @@ createServer(async (req, res) => {
       return json(await getState(store, now, player));
     }
     if (url.pathname === '/api/share') {
-      const text = await claimShare(store, now, player);
+      const text = await claimShare(store, now, player, room);
       console.log(`[would post comment] ${text}`);
       return json(await getState(store, now, player));
     }

@@ -23,7 +23,9 @@ import {
   claimShare,
   flairText,
   getState,
+  ARCHIVE_DAYS,
   move,
+  playableRoom,
   resetRun,
   roundup,
   roundupText,
@@ -228,6 +230,43 @@ void test('hidden traps are not sent to the player while walking', async () => {
   assert.equal(view.graves.length, 0);
   assert.equal(state.twist, 'gold');
   assert.equal(state.stats.players, 0, 'looking is not playing');
+});
+
+void test('past rooms stay playable for a week, without touching the streak', async () => {
+  const today = roomNumber(NOW);
+  assert.equal(
+    playableRoom(NOW, today - 2),
+    today - 2,
+    'a recent room plays itself'
+  );
+  assert.equal(
+    playableRoom(NOW, today - ARCHIVE_DAYS),
+    today,
+    'too old: today'
+  );
+  assert.equal(playableRoom(NOW, today + 1), today, 'no future rooms');
+  assert.equal(playableRoom(NOW, null), today, 'no post: today');
+
+  const store = memoryStore();
+  const past = today - 2;
+  const state = await getState(store, NOW, ada, { room: past });
+  assert.equal(state.room, past);
+  assert.equal(state.today, today);
+  assert.equal(state.archive.length, Math.min(ARCHIVE_DAYS, today));
+  assert.equal(state.archive[0]!.room, today);
+
+  // Escape the archive room: it counts there, but not for the streak.
+  const run = JSON.parse(
+    (await store.get(`room:${past}:run:${ada.id}`))!
+  ) as Run;
+  const { layout } = run;
+  const blocked = run.traps.map((t) => t.tile);
+  for (const tile of route(layout, blocked))
+    await move(store, NOW, ada, tile, past);
+  const after = await getState(store, NOW, ada, { room: past });
+  assert.equal(after.run?.phase, 'place');
+  assert.equal(after.stats.escaped, 1);
+  assert.equal(after.streak, 0, 'archive runs do not build a streak');
 });
 
 void test('the pinned comment sums up the day', async () => {

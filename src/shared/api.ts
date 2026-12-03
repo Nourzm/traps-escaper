@@ -6,7 +6,14 @@ export type Trapper = { name: string; caught: number };
 export type Death = { tile: number; count: number; names: string[] };
 
 export type DailyState = {
+  /** The room this post plays: its own day's, or today's. */
   room: number;
+  /** Today's room. When it differs from room, this is an archive room. */
+  today: number;
+  /** Today's post, for "Go to today's room" from an archive room. */
+  todayUrl: string | null;
+  /** The last few days' rooms that are still playable, newest first. */
+  archive: { room: number; twist: Twist; url: string | null }[];
   twist: Twist;
   loggedIn: boolean;
   username: string | null;

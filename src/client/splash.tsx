@@ -34,12 +34,15 @@ const Splash = () => {
             {TWISTS[daily.twist].day} · {TWISTS[daily.twist].name}
           </b>
           <span>{TWISTS[daily.twist].rule}</span>
-          {/* Shows the room is alive, but only once someone has played today. */}
-          {daily.stats.players > 0 && (
+          {/* One faint line: the archive note, and the crowd once anyone has played. */}
+          {(daily.room !== daily.today || daily.stats.players > 0) && (
             <small className="crowd">
-              {daily.stats.players}{' '}
-              {daily.stats.players === 1 ? 'explorer' : 'explorers'} today ·{' '}
-              {daily.stats.escaped} got out
+              {daily.room !== daily.today ? 'From the archive, just for fun' : ''}
+              {daily.room !== daily.today && daily.stats.players > 0 ? ' · ' : ''}
+              {daily.stats.players > 0 &&
+                `${daily.stats.players} ${daily.stats.players === 1 ? 'explorer' : 'explorers'}${
+                  daily.room === daily.today ? ' today' : ''
+                } · ${daily.stats.escaped} got out`}
             </small>
           )}
         </p>
