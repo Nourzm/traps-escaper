@@ -28,6 +28,7 @@ import {
   Heart,
   Hero as HeroArt,
   HeroPose,
+  Logo,
   Pool,
   Skull,
   Torch,
@@ -132,6 +133,8 @@ const AudioToggles = ({ children }: { children?: ReactNode }) => {
     </span>
   );
 };
+import enter from './art/button.webp';
+import { TodayTablet } from './tablet';
 import { useRoom } from './useRoom';
 
 const HOWTO_KEY = 'lat-howto';
@@ -209,20 +212,23 @@ const HowTo = ({ hero, onClose }: { hero: Hero; onClose: () => void }) => {
   );
 };
 
-/** Closes the game and goes back to the post in the feed. */
-const LeaveButton = () => (
+/** Back to Reddit: closes the full-screen game and shows the post again. */
+const backToReddit = (e: MouseEvent) => {
+  try {
+    exitExpandedMode(e);
+  } catch (error) {
+    // Already in the feed (or a local preview): nothing to close.
+    console.warn(error);
+  }
+};
+
+/** Out of the room, back to the game's main page. */
+const HomeButton = ({ onClick }: { onClick: () => void }) => (
   <button
     className="audio leave"
-    aria-label="Leave the game"
-    title="Leave the game"
-    onClick={(e) => {
-      try {
-        exitExpandedMode(e.nativeEvent);
-      } catch (error) {
-        // Already in the feed (or a local preview): nothing to close.
-        console.warn(error);
-      }
-    }}
+    aria-label="Main page"
+    title="Main page"
+    onClick={onClick}
   >
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path
@@ -237,6 +243,71 @@ const LeaveButton = () => (
   </button>
 );
 
+/**
+ * The game's own front page, where it opens: the music plays here, and the
+ * room, practice and the rules are one tap away.
+ */
+const Home = ({
+  daily,
+  run,
+  onPlay,
+  onPractice,
+  onHowTo,
+  children,
+}: {
+  daily: DailyState;
+  run: RunView | null;
+  onPlay: () => void;
+  onPractice: () => void;
+  onHowTo: () => void;
+  children?: ReactNode;
+}) => {
+  const started = run && run.phase !== 'done' && run.moves > 0;
+  return (
+    <main className="splash home" data-twist={daily.twist}>
+      <div className="audio-corner">
+        <AudioToggles />
+      </div>
+      <h1>
+        <Logo />
+      </h1>
+      <p className="tagline">Escape, then leave a trap for the next player.</p>
+      <TodayTablet daily={daily} />
+      {run?.phase === 'done' ? (
+        <button className="primary" onClick={onPlay}>
+          See how it went
+        </button>
+      ) : started ? (
+        <button className="primary" onClick={onPlay}>
+          Keep going
+        </button>
+      ) : (
+        <button className="plaque" onClick={onPlay}>
+          <img src={enter} alt="Enter the room" draggable={false} />
+        </button>
+      )}
+      <nav className="home-links">
+        <button className="link" onClick={onPractice}>
+          Practice
+        </button>
+        <button className="link" onClick={onHowTo}>
+          How to play
+        </button>
+        <button className="link" onClick={(e) => backToReddit(e.nativeEvent)}>
+          Back to Reddit
+        </button>
+      </nav>
+      {daily.streak > 1 && (
+        <p className="tally">{daily.streak} day streak. Keep it going.</p>
+      )}
+      <div className="crest">
+        <HeroArt hero={{ element: 'pyr', look: 'girl' }} />
+        <HeroArt hero={{ element: 'hydor', look: 'boy' }} />
+      </div>
+      {children}
+    </main>
+  );
+};
 const HelpIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path
@@ -662,13 +733,16 @@ const Game = () => {
   const [pour, setPour] = useState<TrapKind>('tar');
   const [chosenAt, setChosenAt] = useState<string | null>(null);
   const [seeingMap, setSeeingMap] = useState(false);
+  // The game opens on its main page; the room is one tap away.
+  const [home, setHome] = useState(true);
   // The rules, once, the first time someone stands in a room.
   // 'auto' waits until they're walking a room; 'open' is the ? button.
   const [howToState, setHowToState] = useState<'auto' | 'open' | null>(() =>
     sawHowTo() ? null : 'auto'
   );
   const howTo =
-    howToState === 'open' || (howToState === 'auto' && run?.phase === 'walk');
+    howToState === 'open' ||
+    (howToState === 'auto' && !home && run?.phase === 'walk');
   const setHowTo = (open: boolean) => setHowToState(open ? 'open' : null);
   // Each move plays its sound; buttons give a soft pluck. The first tap
   // anywhere starts the music (phones only allow audio after a tap).
@@ -685,8 +759,10 @@ const Game = () => {
     }
   }, [event]);
   // Walking a room: wind and suspense. Menus and pop-ups: the music.
-  const inRoom = !!hero && run?.phase === 'walk' && !picking;
+  const inRoom = !home && !!hero && run?.phase === 'walk' && !picking;
   useEffect(() => setScene(inRoom ? 'room' : 'music'), [inRoom]);
+  // Try the music as the main page opens; some phones wait for the first tap.
+  useEffect(() => startMusic(), []);
   useEffect(() => {
     const click = (e: MouseEvent) => {
       startMusic();
@@ -721,8 +797,40 @@ const Game = () => {
   const info = TWISTS[twist];
   const pick = (t: Twist) => {
     setPicking(false);
+    setHome(false);
     room.startPractice(t);
   };
+
+  const picker = picking && (
+    <Picker
+      onPick={pick}
+      onClose={() => setPicking(false)}
+      past={daily.archive.filter((p) => p.url && p.room !== daily.room)}
+    />
+  );
+
+  if (home) {
+    return (
+      <Home
+        daily={daily}
+        run={isPractice ? null : run}
+        onPlay={() => {
+          if (isPractice) room.leavePractice();
+          setHome(false);
+        }}
+        onPractice={() => setPicking(true)}
+        onHowTo={() => setHowTo(true)}
+      >
+        {picker}
+        {howTo && (
+          <HowTo
+            hero={hero ?? { element: 'pyr', look: 'girl' }}
+            onClose={() => setHowTo(false)}
+          />
+        )}
+      </Home>
+    );
+  }
 
   // The element is picked once, the very first time; it is remembered after that.
   if (!hero) {
@@ -730,7 +838,7 @@ const Game = () => {
       <main data-twist={twist}>
         <div className="audio-corner">
           <AudioToggles>
-            <LeaveButton />
+            <HomeButton onClick={() => setHome(true)} />
           </AudioToggles>
         </div>
         <HeroPicker current={hero} onPick={room.pickHero} />
@@ -791,7 +899,7 @@ const Game = () => {
                 <Heart key={i} full={i < run.lives} />
               ))}
           </span>
-          <LeaveButton />
+          <HomeButton onClick={() => setHome(true)} />
         </div>
       </header>
       {!isPractice && daily.room !== daily.today && (

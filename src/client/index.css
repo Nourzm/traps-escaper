@@ -1490,3 +1490,35 @@ main.splash > :not(.crest) {
     display: none;
   }
 }
+
+/* ---------- The game's main page ---------- */
+
+/* Practice, the rules and the way back to Reddit, quiet under the big button. */
+.home-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 14px;
+}
+
+.home-links button.link {
+  font-size: 14px;
+  text-shadow: 0 1px 3px #000;
+}
+
+main.home .tally {
+  margin: 0;
+}
+
+main.home > .audio-corner {
+  position: absolute;
+  z-index: 3;
+  top: 8px;
+  left: 10px;
+}
+
+/* Pop-ups on the main page still cover it. */
+main.home > .sheet-backdrop {
+  position: fixed;
+  z-index: 50;
+}

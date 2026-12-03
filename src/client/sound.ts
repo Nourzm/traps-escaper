@@ -286,7 +286,12 @@ export function setScene(next: Scene) {
 
 /** Starts the background (on the first tap: phones allow audio only after one). */
 export function startMusic() {
-  if (started) return;
+  if (started) {
+    // The page tried on opening and the phone said no: this tap is the retry.
+    const el = scene === 'music' ? music : room;
+    if (musicOn() && el?.paused) apply();
+    return;
+  }
   started = true;
   music ??= looping(track);
   room ??= looping(ambience);
