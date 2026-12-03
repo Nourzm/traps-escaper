@@ -51,17 +51,15 @@ export async function refreshRoundup(
         await pinRoundup(postId);
       return;
     }
-    const [room, commentId] = saved.split('|');
-    // Yesterday's post keeps yesterday's final numbers.
-    if (
-      Number(room) !== roomNumber(now) ||
-      !commentId ||
-      !isCommentId(commentId)
-    )
-      return;
-    const { text } = await roundup(redditStore, now);
+    const [, commentId] = saved.split('|');
+    if (!commentId || !isCommentId(commentId)) return;
+    // Every game post plays today's room, so its pinned comment always shows
+    // today's numbers too: a post pinned for the whole judging week stays current.
+    const { room, text } = await roundup(redditStore, now);
     const comment = await reddit.getCommentById(commentId);
     await comment.edit({ text });
+    await redis.set(key(postId), `${room}|${commentId}`);
+    await redis.expire(key(postId), KEEP_SECONDS);
   } catch (error) {
     console.warn(`Could not update the day's comment: ${error}`);
   }
