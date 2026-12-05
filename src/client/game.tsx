@@ -317,19 +317,6 @@ const Home = ({
     </main>
   );
 };
-const HelpIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path
-      d="M9 9.2a3 3 0 1 1 4.4 2.7c-.9.5-1.4 1.1-1.4 2.1v.5"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      fill="none"
-      strokeLinecap="round"
-    />
-    <circle cx="12" cy="18" r="1.4" fill="currentColor" />
-  </svg>
-);
-
 /** What each move sounds like. */
 function soundFor(event: MoveEvent): Sound[] {
   switch (event.kind) {
@@ -776,10 +763,7 @@ const Game = () => {
   useEffect(() => {
     const click = (e: MouseEvent) => {
       startMusic();
-      if (
-        e.target instanceof Element &&
-        e.target.closest('button:not(.tile)')
-      )
+      if (e.target instanceof Element && e.target.closest('button:not(.tile)'))
         play('tap');
     };
     document.addEventListener('click', click, true);
@@ -884,26 +868,11 @@ const Game = () => {
 
   return (
     <main data-twist={twist} className={run && run.width > 5 ? 'wide' : ''}>
-      {/* Gold top left, the room in the middle, hearts top right. */}
+      {/* Just three things: the way back, the room, and how you're doing.
+          Sound, music and the rules live on the main page. */}
       <header>
         <div className="hud-left">
-          {run && (
-            <span
-              className="carried"
-              aria-label={`${run.carried} gold carried`}
-            >
-              <Coin /> {run.carried}
-            </span>
-          )}
-          <AudioToggles>
-            <button
-              className="audio"
-              aria-label="How to play"
-              onClick={() => setHowTo(true)}
-            >
-              <HelpIcon />
-            </button>
-          </AudioToggles>
+          <HomeButton onClick={() => setHome(true)} />
         </div>
         <Transition
           id={
@@ -920,10 +889,7 @@ const Game = () => {
         />
         <div className="title">
           <h1>{isPractice ? 'Practice' : `Room #${daily.room}`}</h1>
-          <span className="twist">
-            {isPractice ? '' : `${info.day} · `}
-            {info.name}
-          </span>
+          <span className="twist">{info.name}</span>
         </div>
         <div className="hud-right">
           <span
@@ -935,7 +901,14 @@ const Game = () => {
                 <Heart key={i} full={i < run.lives} />
               ))}
           </span>
-          <HomeButton onClick={() => setHome(true)} />
+          {run && (
+            <span
+              className="carried"
+              aria-label={`${run.carried} gold carried`}
+            >
+              <Coin /> {run.carried}
+            </span>
+          )}
         </div>
       </header>
       {!isPractice && daily.room !== daily.today && (
