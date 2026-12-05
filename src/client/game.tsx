@@ -147,7 +147,16 @@ const sawHowTo = () => {
 };
 
 /** The rules in three cards, shown the first time someone enters a room. */
-const HowTo = ({ hero, onClose }: { hero: Hero; onClose: () => void }) => {
+const HowTo = ({
+  hero,
+  onClose,
+  opened = false,
+}: {
+  hero: Hero;
+  onClose: () => void;
+  /** Opened from a button, not the first time in a room: no Skip, no Enter. */
+  opened?: boolean;
+}) => {
   const [page, setPage] = useState(0);
   const safe = SAFE[hero.element];
   const cards = [
@@ -200,11 +209,11 @@ const HowTo = ({ hero, onClose }: { hero: Hero; onClose: () => void }) => {
           className="primary"
           onClick={() => (last ? close() : setPage(page + 1))}
         >
-          {last ? 'Enter the room' : 'Next'}
+          {last ? (opened ? 'Got it' : 'Enter the room') : 'Next'}
         </button>
         {!last && (
           <button className="link" onClick={close}>
-            Skip
+            {opened ? 'Close' : 'Skip'}
           </button>
         )}
       </div>
@@ -212,7 +221,7 @@ const HowTo = ({ hero, onClose }: { hero: Hero; onClose: () => void }) => {
   );
 };
 
-/** Back to Reddit: closes the full-screen game and shows the post again. */
+/** Exit: closes the full-screen game and shows the post again. */
 const backToReddit = (e: MouseEvent) => {
   try {
     exitExpandedMode(e);
@@ -253,6 +262,7 @@ const Home = ({
   onPlay,
   onPractice,
   onHowTo,
+  onChangeHero,
   children,
 }: {
   daily: DailyState;
@@ -260,6 +270,7 @@ const Home = ({
   onPlay: () => void;
   onPractice: () => void;
   onHowTo: () => void;
+  onChangeHero: () => void;
   children?: ReactNode;
 }) => {
   const started = run && run.phase !== 'done' && run.moves > 0;
@@ -286,16 +297,11 @@ const Home = ({
           <img src={enter} alt="Enter the room" draggable={false} />
         </button>
       )}
-      <nav className="home-links">
-        <button className="link" onClick={onPractice}>
-          Practice
-        </button>
-        <button className="link" onClick={onHowTo}>
-          How to play
-        </button>
-        <button className="link" onClick={(e) => backToReddit(e.nativeEvent)}>
-          Back to Reddit
-        </button>
+      <nav className="menu">
+        <button onClick={onPractice}>Practice</button>
+        <button onClick={onHowTo}>How to play</button>
+        <button onClick={onChangeHero}>Change hero</button>
+        <button onClick={(e) => backToReddit(e.nativeEvent)}>Exit</button>
       </nav>
       {daily.streak > 1 && (
         <p className="tally">{daily.streak} day streak. Keep it going.</p>
@@ -735,6 +741,7 @@ const Game = () => {
   const [seeingMap, setSeeingMap] = useState(false);
   // The game opens on its main page; the room is one tap away.
   const [home, setHome] = useState(true);
+  const [changingHero, setChangingHero] = useState(false);
   // The rules, once, the first time someone stands in a room.
   // 'auto' waits until they're walking a room; 'open' is the ? button.
   const [howToState, setHowToState] = useState<'auto' | 'open' | null>(() =>
@@ -809,6 +816,32 @@ const Game = () => {
     />
   );
 
+  if (home && changingHero) {
+    const midRun = !isPractice && run && run.moves > 0 && run.phase === 'walk';
+    return (
+      <main data-twist={twist}>
+        <div className="audio-corner">
+          <AudioToggles />
+        </div>
+        <HeroPicker
+          current={hero}
+          onPick={(next) => {
+            room.pickHero(next);
+            setChangingHero(false);
+          }}
+        />
+        {midRun && (
+          <p className="hint">
+            You're mid-room: the new hero walks from your next room.
+          </p>
+        )}
+        <button onClick={() => setChangingHero(false)}>
+          Back
+        </button>
+      </main>
+    );
+  }
+
   if (home) {
     return (
       <Home
@@ -820,12 +853,14 @@ const Game = () => {
         }}
         onPractice={() => setPicking(true)}
         onHowTo={() => setHowTo(true)}
+        onChangeHero={() => setChangingHero(true)}
       >
         {picker}
         {howTo && (
           <HowTo
             hero={hero ?? { element: 'pyr', look: 'girl' }}
             onClose={() => setHowTo(false)}
+            opened
           />
         )}
       </Home>
@@ -949,7 +984,13 @@ const Game = () => {
               )}
             </p>
           )}
-          {howTo && <HowTo hero={hero} onClose={() => setHowTo(false)} />}
+          {howTo && (
+            <HowTo
+              hero={hero}
+              onClose={() => setHowTo(false)}
+              opened={howToState === 'open'}
+            />
+          )}
           {run.phase === 'place' && chosenAt !== placeKey && (
             <PourSheet
               run={run}

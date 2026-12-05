@@ -1493,19 +1493,32 @@ main.splash > :not(.crest) {
 
 /* ---------- The game's main page ---------- */
 
-/* Practice, the rules and the way back to Reddit, quiet under the big button. */
-.home-links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 2px 14px;
+/* Room above the logo for the sound switches. */
+main.home {
+  padding-top: 40px;
+  gap: 8px;
 }
 
-.home-links button.link {
-  font-size: 14px;
-  text-shadow: 0 1px 3px #000;
+/* The tablet grows with a long day name instead of spilling over its edge. */
+main.home .today,
+main.splash .today {
+  aspect-ratio: auto;
+  min-height: calc(min(290px, 82vw) * 268 / 720);
+  padding: 14px 12% 24px;
 }
 
+/* Four stone buttons, two by two, under the big one. */
+.menu {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: min(290px, 82vw);
+}
+
+.menu button:not(.tile) {
+  padding: 9px 6px;
+  font-size: 12.5px;
+}
 main.home .tally {
   margin: 0;
 }

@@ -228,7 +228,7 @@ export function play(sound: Sound) {
 
 const MUSIC_KEY = 'lat-music';
 const MUSIC_VOLUME = 0.35;
-const ROOM_VOLUME = 0.55;
+const ROOM_VOLUME = 0.3;
 
 export function musicOn(): boolean {
   try {
@@ -239,8 +239,8 @@ export function musicOn(): boolean {
 }
 
 /**
- * Two backgrounds: the music on menus and pop-ups, and inside a room no
- * music, only the dungeon's low wind and dripping water.
+ * The music plays the whole time; inside a room the dungeon's low wind and
+ * dripping water join it, quietly.
  */
 export type Scene = 'music' | 'room';
 
@@ -273,11 +273,11 @@ function fade(el: HTMLAudioElement | null, to: number) {
 
 function apply() {
   const on = started && musicOn();
-  fade(music, on && scene === 'music' ? MUSIC_VOLUME : 0);
+  fade(music, on ? MUSIC_VOLUME : 0);
   fade(room, on && scene === 'room' ? ROOM_VOLUME : 0);
 }
 
-/** Switches between menu music and the sound of the room. */
+/** Adds or removes the room's wind under the music. */
 export function setScene(next: Scene) {
   if (next === scene) return;
   scene = next;
