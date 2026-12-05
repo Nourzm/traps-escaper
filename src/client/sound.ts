@@ -183,17 +183,8 @@ export function play(sound: Sound) {
   if (away) return;
   const a = audio();
   if (!a) return;
-  if (a.state !== 'running') {
-    // Still waking up: play once it's awake, instead of into a sleeping engine.
-    void a.resume().then(() => {
-      if (a.state === 'running') playNow(a, sound);
-    });
-    return;
-  }
-  playNow(a, sound);
-}
-
-function playNow(a: AudioContext, sound: Sound) {
+  // audio() already asked a sleeping engine to wake. Play right away regardless:
+  // some phones report a working engine as asleep, and waiting would mute it.
   const t = a.currentTime + 0.01;
   const file = FILES[sound];
   if (file) {
