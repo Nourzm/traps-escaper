@@ -183,6 +183,17 @@ export function play(sound: Sound) {
   if (away) return;
   const a = audio();
   if (!a) return;
+  if (a.state !== 'running') {
+    // Still waking up: play once it's awake, instead of into a sleeping engine.
+    void a.resume().then(() => {
+      if (a.state === 'running') playNow(a, sound);
+    });
+    return;
+  }
+  playNow(a, sound);
+}
+
+function playNow(a: AudioContext, sound: Sound) {
   const t = a.currentTime + 0.01;
   const file = FILES[sound];
   if (file) {
@@ -190,6 +201,10 @@ export function play(sound: Sound) {
     if (sample(a, url, t, file.volume)) return;
   }
   switch (sound) {
+    case 'tap':
+      // The recording isn't ready yet (the very first taps): a short click instead.
+      tone(a, t, { freq: 900, to: 500, length: 0.06, type: 'triangle', volume: 0.12 });
+      break;
     case 'fall':
       // The floor gives way: a creak, then the short losing jingle.
       sample(a, creak, t, 0.8);
@@ -284,6 +299,16 @@ export function silence() {
   music?.pause();
   room?.pause();
   if (ctx?.state === 'running') void ctx.suspend();
+}
+
+/**
+ * Called the moment a finger touches the game: wakes the sound up if the
+ * phone kept it asleep (opened again after Exit, or the engine was made
+ * before any tap and the phone held it suspended).
+ */
+export function wake() {
+  if (away) comeBack();
+  if (soundOn()) engine();
 }
 
 function comeBack() {

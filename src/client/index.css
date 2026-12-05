@@ -1247,6 +1247,12 @@ main.splash[data-twist] {
 main.splash {
   position: relative;
   overflow: hidden;
+  transition: opacity 0.35s ease-out;
+}
+
+/* The feed card waits, hidden, until its data and art are in (see splash.tsx). */
+main.splash.waiting {
+  opacity: 0;
 }
 
 main.splash > :not(.crest) {

@@ -1,21 +1,49 @@
 import './index.css';
 
 import { requestExpandedMode } from '@devvit/web/client';
-import { StrictMode, useEffect, useState, type MouseEvent } from 'react';
+import {
+  StrictMode,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+} from 'react';
 import { createRoot } from 'react-dom/client';
 import type { DailyState } from '../shared/api';
 import { Hero, Logo } from './art';
+import intro from './art/bg-intro.webp';
 import enter from './art/button.webp';
 import { CrowdLine, TodayTablet } from './tablet';
 
+/** Resolves once an image has loaded (or failed: then we stop waiting for it). */
+const loaded = (img: HTMLImageElement) =>
+  img.complete
+    ? Promise.resolve()
+    : new Promise<void>((done) => {
+        img.addEventListener('load', () => done(), { once: true });
+        img.addEventListener('error', () => done(), { once: true });
+      });
+
 const Splash = () => {
   const [daily, setDaily] = useState<DailyState | null>(null);
+  // The card stays dark until it is whole, then fades in at once: no half-built
+  // frame with a black background and a missing tablet.
+  const [ready, setReady] = useState(false);
+  const main = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    fetch('/api/state?peek=1')
+    const state = fetch('/api/state?peek=1')
       .then((res) => (res.ok ? (res.json() as Promise<DailyState>) : null))
       .then(setDaily)
       .catch((err: unknown) => console.error(err));
+    const backdrop = new Image();
+    backdrop.src = intro;
+    const art = [backdrop, ...(main.current?.querySelectorAll('img') ?? [])];
+    // Never keep the card dark for long, even on a slow connection.
+    const late = new Promise<void>((done) => setTimeout(done, 2500));
+    void Promise.race([Promise.all([state, ...art.map(loaded)]), late]).then(() =>
+      setReady(true)
+    );
   }, []);
 
   const played = daily?.run?.phase === 'done';
@@ -23,7 +51,11 @@ const Splash = () => {
     requestExpandedMode(e.nativeEvent, 'game');
 
   return (
-    <main className="splash" data-twist={daily?.twist}>
+    <main
+      ref={main}
+      className={ready ? 'splash' : 'splash waiting'}
+      data-twist={daily?.twist}
+    >
       <h1>
         <Logo />
       </h1>

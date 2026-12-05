@@ -482,7 +482,9 @@ export function canPlace(run: Run, tile: number, kind: TrapKind = 'tar'): boolea
     tile < tileCount(run.layout) &&
     !isProtected(run.layout, tile) &&
     !run.layout.walls.includes(tile) &&
-    !run.traps.some((t) => t.tile === tile)
+    !run.traps.some((t) => t.tile === tile) &&
+    // Never seal the room: a way to the door must remain that crosses no pool at all.
+    pathExists(run.layout, new Set([...run.traps.map((t) => t.tile), tile]))
   );
 }
 

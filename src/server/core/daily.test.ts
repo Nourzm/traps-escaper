@@ -455,6 +455,17 @@ void test('lava and water cost gold carried out; tar is free', () => {
   assert.equal(placeTrap(poor, 15).pour, 'tar');
 });
 
+void test('a trap may not seal the room', () => {
+  let run = newRun(plain(), []);
+  for (const tile of [27, 22, 17, 12, 7, 2]) run = applyMove(run, tile).run;
+  // A row of pools with one gap left: the gap is the only way through.
+  const row = [15, 16, 17, 19].map((tile) => ({ tile, owner: 'x', kind: 'water' as const }));
+  const walled = { ...run, traps: row };
+  assert.equal(placeTrap(walled, 18), walled, 'the last gap stays open');
+  assert.ok(toView(walled).blocked.includes(18));
+  assert.equal(placeTrap(walled, 10).placed, 10, 'anywhere else is fine');
+});
+
 void test('picking a character sets the element and names you in the comment', async () => {
   const store = memoryStore();
   await getState(store, NOW, ada);

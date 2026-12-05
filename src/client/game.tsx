@@ -43,6 +43,7 @@ import {
   soundOn,
   startMusic,
   type Sound,
+  wake,
 } from './sound';
 
 /** A soft whoosh whenever the screen changes: a pop-up opens, a new room starts. */
@@ -766,8 +767,12 @@ const Game = () => {
       if (e.target instanceof Element && e.target.closest('button:not(.tile)'))
         play('tap');
     };
+    document.addEventListener('pointerdown', wake, true);
     document.addEventListener('click', click, true);
-    return () => document.removeEventListener('click', click, true);
+    return () => {
+      document.removeEventListener('pointerdown', wake, true);
+      document.removeEventListener('click', click, true);
+    };
   }, []);
 
   if (!daily) {
