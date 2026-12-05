@@ -50,7 +50,7 @@ OUT = ROOT / "src" / "client" / "art"
 # name -> (max width, max height, keep transparency)
 SIZES = {
     "bg-": (720, 1260, False),
-    "hero-": (320, 320, True),
+    "hero-": (420, 960, True),  # shown up to 320pt tall on 3x phones
     "pool-": (192, 192, True),
     "tile-": (256, 256, True),
     "happy-": (360, 360, True),
