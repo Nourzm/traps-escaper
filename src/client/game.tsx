@@ -38,6 +38,7 @@ import {
   play,
   setMusicOn,
   setScene,
+  silence,
   setSoundOn,
   soundOn,
   startMusic,
@@ -223,6 +224,7 @@ const HowTo = ({
 
 /** Exit: closes the full-screen game and shows the post again. */
 const backToReddit = (e: MouseEvent) => {
+  silence();
   try {
     exitExpandedMode(e);
   } catch (error) {
@@ -835,9 +837,7 @@ const Game = () => {
             You're mid-room: the new hero walks from your next room.
           </p>
         )}
-        <button onClick={() => setChangingHero(false)}>
-          Back
-        </button>
+        <button onClick={() => setChangingHero(false)}>Back</button>
       </main>
     );
   }

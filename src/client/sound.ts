@@ -180,6 +180,7 @@ function noise(
 }
 
 export function play(sound: Sound) {
+  if (away) return;
   const a = audio();
   if (!a) return;
   const t = a.currentTime + 0.01;
@@ -271,8 +272,40 @@ function fade(el: HTMLAudioElement | null, to: number) {
   requestAnimationFrame(step);
 }
 
+/** True while the game is out of sight: another app, a locked phone, or after Exit. */
+let away = false;
+
+/**
+ * Stops every sound at once. No fade: phones freeze animation frames in the
+ * background, so a fade would never finish and the music would play on.
+ */
+export function silence() {
+  away = true;
+  music?.pause();
+  room?.pause();
+  if (ctx?.state === 'running') void ctx.suspend();
+}
+
+function comeBack() {
+  if (!away) return;
+  away = false;
+  if (ctx?.state === 'suspended') void ctx.resume();
+  apply();
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () =>
+    document.hidden ? silence() : comeBack()
+  );
+  window.addEventListener('pagehide', silence);
+  // Back from Exit while the page stayed alive.
+  window.addEventListener('focus', () => {
+    if (!document.hidden) comeBack();
+  });
+}
+
 function apply() {
-  const on = started && musicOn();
+  const on = started && musicOn() && !away;
   fade(music, on ? MUSIC_VOLUME : 0);
   fade(room, on && scene === 'room' ? ROOM_VOLUME : 0);
 }
@@ -288,8 +321,7 @@ export function setScene(next: Scene) {
 export function startMusic() {
   if (started) {
     // The page tried on opening and the phone said no: this tap is the retry.
-    const el = scene === 'music' ? music : room;
-    if (musicOn() && el?.paused) apply();
+    if (musicOn() && music?.paused) apply();
     return;
   }
   started = true;
