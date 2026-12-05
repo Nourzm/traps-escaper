@@ -778,7 +778,7 @@ const Game = () => {
       startMusic();
       if (
         e.target instanceof Element &&
-        e.target.closest('button:not(.tile):not(.audio)')
+        e.target.closest('button:not(.tile)')
       )
         play('tap');
     };
