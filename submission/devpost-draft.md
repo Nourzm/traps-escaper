@@ -62,8 +62,8 @@ What makes it a Reddit game:
 - **Your trap hurts real people.** Dying names who poured the pool ("Swept under! name's
   water"), and their catch count goes up. When you come back, the game tells you who your traps
   caught while you were away.
-- **A spoiler-free brag.** One tap posts your result in the comments as a row of squares, the way
-  daily puzzles are shared: each step shows what happened (stone, glow, gold, skull, door), never
+- **A spoiler-free brag.** One tap posts your path in the comments, one line of squares per life, the
+  way daily puzzles are shared: each step shows what happened (stone, glow, gold, skull, door), never
   where.
 - **User flair** shows a title that grows with your streak, plus your catches:
   `Trapper · 8 day streak · 12 caught`.

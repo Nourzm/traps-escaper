@@ -71,9 +71,9 @@ No account needed to try it: **Practice room** lets you play any day's room anyt
   traps caught while they were away.
 - **Flair.** Your user flair shows a title that grows with your streak (Explorer, Apprentice at 3
   days, Trapper at 7, Master Trapper at 14) and your catches, e.g. `Trapper · 8 day streak · 12 caught`.
-- **Spoiler-free brag.** One tap posts your result as a comment with a row of squares, one per step
-  (🟫 stone, 🟧 glow, 🟨 gold, 🟪 wading, 💀 caught, 🕳️ fell, 🚪 escaped) and your hearts left. It
-  says what happened, never where. Once per room.
+- **Spoiler-free brag.** One tap posts your result as a comment with your path: one line per life,
+  one square per step in order (🟫 stone, 🟧 glow, 🟨 gold, 🟪 wading, 💀 caught, 🕳️ fell, 🚪 escaped).
+  It says what happened, never where. Once per room.
 - **The feed card** shows the day's twist and how many explorers have played and got out.- **Daily.** One shared room per day, same house traps for everyone, a streak for coming back.
 
 ## Fairness rules

@@ -316,19 +316,28 @@ const SQUARE: Record<Mark, string> = {
   door: '🚪',
 };
 
-/** The run as rows of squares, like the grids people share for daily puzzles. */
-export function trailRows(run: Run): string {
-  const squares = (run.trail ?? []).map((m) => SQUARE[m]);
-  const hearts =
-    '❤️'.repeat(run.lives) + '🖤'.repeat(run.layout.lives - run.lives);
-  const rows: string[] = [];
-  for (let i = 0; i < squares.length; i += 8)
-    rows.push(squares.slice(i, i + 8).join(''));
-  rows.push(hearts);
-  // Two spaces end a line in Reddit's comment markdown.
-  return rows.join('  \n');
-}
+const TRIES = ['1st try', '2nd try', '3rd try', '4th try', '5th try'];
 
+/**
+ * The run as a path: one line per life, each square one step in order, so it
+ * reads as the way you walked, not as a picture of the room.
+ */
+export function trailRows(run: Run): string {
+  const lives: Mark[][] = [[]];
+  for (const mark of run.trail ?? []) {
+    lives.at(-1)!.push(mark);
+    // A pool or the floor sends you back to the start: a new life, a new line.
+    if (mark === 'hit' || mark === 'fall') lives.push([]);
+  }
+  const lines = lives
+    .filter((steps) => steps.length > 0)
+    .map(
+      (steps, i) =>
+        `${TRIES[i] ?? `Try ${i + 1}`}: ${steps.map((m) => SQUARE[m]).join('')}`
+    );
+  // Two spaces end a line in Reddit's comment markdown.
+  return lines.join('  \n');
+}
 export function shareText(
   room: number,
   run: Run,

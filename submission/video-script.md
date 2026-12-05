@@ -17,7 +17,7 @@ Before recording:
 | 20–27 s | Step into a player's water: red splash, heart lost, back to the start | "The other pools were poured by redditors who escaped before you." |
 | 27–37 s | Pick up gold (sparkle), reach the door; "You escaped!" pops up; pour lava on a tile | "Get out, and you hide a pool for whoever comes next." |
 | 37–47 s | The result card over the map; tap See the map to show the skulls and faces | "See where everyone died today." |
-| 47–55 s | Brag in the comments, then scroll to the comment with its row of squares; show your flair | "Brag in one tap, without spoilers. Your streak shows in your flair." |
+| 47–55 s | Brag in the comments, then scroll to the comment with its lines of squares; show your flair | "Brag in one tap, without spoilers. Your streak shows in your flair." |
 | 55–60 s | Back to the feed card. Text: **Leave a Trap**, "A new room every day" | "Leave a Trap. See you tomorrow." |
 
 Tips
