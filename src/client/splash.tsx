@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import type { DailyState } from '../shared/api';
 import { Hero, Logo } from './art';
 import enter from './art/button.webp';
-import { TodayTablet } from './tablet';
+import { CrowdLine, TodayTablet } from './tablet';
 
 const Splash = () => {
   const [daily, setDaily] = useState<DailyState | null>(null);
@@ -43,6 +43,7 @@ const Splash = () => {
       <div className="crest">
         <Hero hero={{ element: 'pyr', look: 'girl' }} />
         <Hero hero={{ element: 'hydor', look: 'boy' }} />
+        {daily && <CrowdLine daily={daily} />}
       </div>
     </main>
   );

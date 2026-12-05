@@ -1274,11 +1274,11 @@ main.splash > :not(.crest) {
   filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.85));
 }
 
-.crest > .art:first-child {
+.crest > .art:first-of-type {
   left: -2%;
 }
 
-.crest > .art:last-child {
+.crest > .art:last-of-type {
   right: -2%;
 }
 
@@ -1310,12 +1310,6 @@ main.splash > :not(.crest) {
   line-height: 1.3;
   color: var(--parchment);
   text-shadow: 0 1px 2px #000;
-}
-
-.today .crowd {
-  font-size: 11.5px;
-  font-style: italic;
-  color: var(--stone-400);
 }
 
 .today b {
@@ -1534,4 +1528,26 @@ main.home > .audio-corner {
 main.home > .sheet-backdrop {
   position: fixed;
   z-index: 50;
+}
+
+/* The day's news on the floor between Pyra and Hydoros, over the painted pool. */
+.crowd-line {
+  position: absolute;
+  left: 50%;
+  bottom: 6%;
+  transform: translateX(-50%);
+  width: 44%;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  font-size: 12.5px;
+  font-style: italic;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--parchment);
+  text-shadow:
+    0 1px 3px #000,
+    0 0 8px #000;
 }

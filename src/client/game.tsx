@@ -135,7 +135,7 @@ const AudioToggles = ({ children }: { children?: ReactNode }) => {
   );
 };
 import enter from './art/button.webp';
-import { TodayTablet } from './tablet';
+import { CrowdLine, TodayTablet } from './tablet';
 import { useRoom } from './useRoom';
 
 const HOWTO_KEY = 'lat-howto';
@@ -311,6 +311,7 @@ const Home = ({
       <div className="crest">
         <HeroArt hero={{ element: 'pyr', look: 'girl' }} />
         <HeroArt hero={{ element: 'hydor', look: 'boy' }} />
+        <CrowdLine daily={daily} />
       </div>
       {children}
     </main>
