@@ -26,9 +26,8 @@ Deadline: **Tue Dec 8, 2026, 6:00 pm PST = Wed Dec 9, 03:00 Algiers.** Target: D
 - [ ] Have 1–2 friends play, so judges see player traps and the death map (no fake players)
 
 ## Still to do elsewhere
-- [x] Code pushed to https://github.com/Nourzm/traps-escaper (private, 2026-12-06)
-- [ ] Make the repo public before submitting (GitHub → Settings → Danger zone → Change visibility,
-      or Claude can do it on your yes). Note: this PC's Git lacks HTTPS; push with GitHub Desktop's Git
+- [x] Code public at https://github.com/Nourzm/traps-escaper (2026-12-06).
+      Note: this PC's Git lacks HTTPS; push with GitHub Desktop's Git
 - [ ] Record the video (`submission/video-script.md`), upload to YouTube, copy the link
 - [ ] Fill the brackets in `submission/devpost-draft.md`, paste it into Devpost
 - [ ] Devpost fields: app link https://developers.reddit.com/apps/traps-escaper, subreddit link, demo
